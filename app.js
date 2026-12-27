@@ -12,6 +12,7 @@
   var currentQuoteIndex = 0;
   var quoteTimer = null;
   var quoteFadeTimer = null;
+  var heroFlairCleanup = null;
   var eventsActivityFilter = 'all';
   var eventsRecurrenceFilter = 'all';
 
@@ -344,8 +345,10 @@
       ? '<figcaption class="media-caption-bar"><span' + capAttr + '>' + renderCmsHtml(m.caption || '') + '</span></figcaption>'
       : '';
 
+    var sheenHtml = options.sheen ? '<div class="hero-photo-sheen" aria-hidden="true"></div>' : '';
+
     return '<figure class="media-frame ' + ratioClass + '" data-media-key="' + escapeHtml(mediaKey) + '">' +
-      '<div class="media-visual">' + innerVisual + adminBtn + '</div>' +
+      '<div class="media-visual">' + innerVisual + sheenHtml + adminBtn + '</div>' +
       captionHtml +
     '</figure>';
   }
@@ -543,30 +546,24 @@
       var quotes = (data.hero.quotes && data.hero.quotes.length) ? data.hero.quotes : [{ text: '“The earth is but one country, and mankind its citizens.”', author: 'Bahá’u’lláh' }];
       if (currentQuoteIndex >= quotes.length) currentQuoteIndex = 0;
       var activeQ = quotes[currentQuoteIndex];
-      var dotsHtml = quotes.map(function (_, i) {
-        return '<button type="button" class="quote-dot' + (i === currentQuoteIndex ? ' active' : '') + '" data-quote-idx="' + i + '" aria-label="Show quote ' + (i + 1) + '"></button>';
-      }).join('');
 
       return '<section id="home" class="page-section hero-section' + hiddenClass + '">' +
         adminBar +
+        '<canvas id="hero-flair-canvas" class="hero-flair-canvas" aria-hidden="true"></canvas>' +
+        '<div class="hero-cursor-glow" aria-hidden="true"></div>' +
         '<div class="container hero-grid">' +
           '<div>' +
-            '<span class="eyebrow" data-cms-path="hero.eyebrow">' + renderCmsHtml(data.hero.eyebrow) + '</span>' +
-            '<h1 class="hero-title" data-cms-path="hero.title">' + renderCmsHtml(data.hero.title) + '</h1>' +
-            '<p class="hero-lead" data-cms-path="hero.lead">' + renderCmsHtml(data.hero.lead) + '</p>' +
-            '<div class="hero-actions">' +
-              '<a href="' + escapeHtml(safeUrl(data.hero.primaryCtaHref, '#get-involved')) + '" class="btn btn-primary"><span data-cms-path="hero.primaryCtaText">' + renderCmsHtml(data.hero.primaryCtaText) + '</span></a>' +
-              '<a href="' + escapeHtml(safeUrl(data.hero.secondaryCtaHref, '#contact')) + '" class="btn btn-secondary"><span data-cms-path="hero.secondaryCtaText">' + renderCmsHtml(data.hero.secondaryCtaText) + '</span></a>' +
-            '</div>' +
             '<div class="hero-quote-card" id="hero-quote-rotator">' +
               '<div class="hero-quote-text" id="hero-quote-text" data-cms-path="hero.quotes[' + currentQuoteIndex + '].text">' + renderCmsHtml(activeQ.text) + '</div>' +
               '<div class="hero-quote-meta">' +
                 '<span>&mdash; <span id="hero-quote-author" data-cms-path="hero.quotes[' + currentQuoteIndex + '].author">' + renderCmsHtml(activeQ.author) + '</span></span>' +
-                '<div class="quote-dots">' + dotsHtml + '</div>' +
               '</div>' +
             '</div>' +
+            '<span class="eyebrow" data-cms-path="hero.eyebrow">' + renderCmsHtml(data.hero.eyebrow) + '</span>' +
+            '<h1 class="hero-title" data-cms-path="hero.title">' + renderCmsHtml(data.hero.title) + '</h1>' +
+            '<p class="hero-lead" data-cms-path="hero.lead">' + renderCmsHtml(data.hero.lead) + '</p>' +
           '</div>' +
-          '<div class="hero-media-wrap">' + renderMediaFrame('hero') + '</div>' +
+          '<div class="hero-media-wrap">' + renderMediaFrame('hero', { sheen: true }) + '</div>' +
         '</div>' +
       '</section>';
     }
@@ -598,10 +595,6 @@
               '</div>' +
             '</div>' +
             '<div class="split-media">' + renderMediaFrame('aboutSplit') + '</div>' +
-          '</div>' +
-          '<div class="brand-alignment-note">' +
-            '<span data-cms-path="about.alignmentText">' + renderCmsHtml(data.about.alignmentText) + '</span>' +
-            '<a href="events.html" class="btn btn-sm btn-primary js-go-events" data-activity-filter="all"><span data-cms-path="about.alignmentCtaText">' + renderCmsHtml(data.about.alignmentCtaText || 'Explore Local Events') + '</span></a>' +
           '</div>' +
         '</div>' +
       '</section>';
@@ -865,6 +858,513 @@
     bindQuoteRotator(data);
     bindHomeForms();
     bindEventViewButtons();
+    bindHeroFlair(data);
+  }
+
+  function cleanupHeroFlair() {
+    if (typeof heroFlairCleanup === 'function') {
+      heroFlairCleanup();
+      heroFlairCleanup = null;
+    }
+  }
+
+  function bindHeroFlair(data) {
+    cleanupHeroFlair();
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var hero = document.getElementById('home');
+    var canvas = document.getElementById('hero-flair-canvas');
+    if (!hero || !canvas || !canvas.getContext) return;
+
+    var ctx = canvas.getContext('2d');
+    var theme = (data && data.theme) || {};
+    var goldRgb = hexToRgb(theme.gold || '#C59B43');
+    var primaryRgb = hexToRgb(theme.primary || '#0D4A82');
+    var width = 0;
+    var height = 0;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var rafId = null;
+    var destroyed = false;
+    var pointer = { x: 0, y: 0, active: false, lastX: 0, lastY: 0, lastMoveAt: 0 };
+    var ripples = [];
+    var particles = [];
+    var starTarget = 0;
+    var starMorph = 0;
+    var starCx = 0;
+    var starCy = 0;
+    var starNodes = [];
+    var starAngle = -Math.PI / 2;
+    var STAR_IDLE_MS = 380;
+    var STAR_RADIUS = 78;
+
+    function beginReleaseStar() {
+      if (starTarget === 0) return;
+      starTarget = 0;
+    }
+
+    function finishReleaseStar() {
+      for (var i = 0; i < starNodes.length; i++) {
+        var n = starNodes[i];
+        var spd = Math.sqrt(n.vx * n.vx + n.vy * n.vy);
+        if (spd < 0.22) {
+          var ang = Math.random() * Math.PI * 2;
+          n.vx = Math.cos(ang) * 0.35;
+          n.vy = Math.sin(ang) * 0.35;
+        }
+        n._starSlot = -1;
+      }
+      starNodes = [];
+      starTarget = 0;
+      starMorph = 0;
+    }
+
+    function engageStar() {
+      if (particles.length < 9) return;
+      starCx = pointer.x;
+      starCy = pointer.y;
+      if (starNodes.length !== 9) {
+        var i;
+        for (i = 0; i < particles.length; i++) {
+          particles[i]._starSlot = -1;
+        }
+        var ranked = particles.slice().sort(function (a, b) {
+          var dax = a.x - starCx;
+          var day = a.y - starCy;
+          var dbx = b.x - starCx;
+          var dby = b.y - starCy;
+          return (dax * dax + day * day) - (dbx * dbx + dby * dby);
+        });
+        var chosen = ranked.slice(0, 9);
+        chosen.sort(function (a, b) {
+          var aa = Math.atan2(a.y - starCy, a.x - starCx);
+          var ab = Math.atan2(b.y - starCy, b.x - starCx);
+          return aa - ab;
+        });
+        for (i = 0; i < chosen.length; i++) {
+          chosen[i]._starSlot = i;
+        }
+        starNodes = chosen;
+        starAngle = -Math.PI / 2;
+      }
+      starTarget = 1;
+    }
+
+    function makeParticles() {
+      particles = [];
+      starTarget = 0;
+      starMorph = 0;
+      starNodes = [];
+      var count = width < 760 ? 36 : 58;
+      for (var i = 0; i < count; i++) {
+        var isGold = i % 2 === 0;
+        var angle = Math.random() * Math.PI * 2;
+        var speed = 0.2 + Math.random() * 0.35;
+        particles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          r: 3.0 + Math.random() * 3.4,
+          isGold: isGold,
+          alpha: 0.48 + Math.random() * 0.34,
+          _starSlot: -1
+        });
+      }
+    }
+
+    function resize() {
+      var rect = hero.getBoundingClientRect();
+      width = Math.max(1, Math.round(rect.width));
+      height = Math.max(1, Math.round(rect.height));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!particles.length) {
+        makeParticles();
+      } else {
+        for (var i = 0; i < particles.length; i++) {
+          if (particles[i].x > width) particles[i].x = Math.random() * width;
+          if (particles[i].y > height) particles[i].y = Math.random() * height;
+        }
+      }
+    }
+
+    function onHeroMove(e) {
+      var rect = hero.getBoundingClientRect();
+      var lx = e.clientX - rect.left;
+      var ly = e.clientY - rect.top;
+      var mdx = lx - pointer.lastX;
+      var mdy = ly - pointer.lastY;
+      var moveDist = Math.sqrt(mdx * mdx + mdy * mdy);
+      if (!pointer.active || moveDist > 6) {
+        pointer.lastX = lx;
+        pointer.lastY = ly;
+        pointer.lastMoveAt = Date.now();
+        beginReleaseStar();
+      }
+      pointer.x = lx;
+      pointer.y = ly;
+      pointer.active = true;
+      hero.style.setProperty('--mx', lx.toFixed(1) + 'px');
+      hero.style.setProperty('--my', ly.toFixed(1) + 'px');
+      hero.classList.add('cursor-in');
+    }
+
+    function onHeroLeave() {
+      pointer.active = false;
+      beginReleaseStar();
+      hero.classList.remove('cursor-in');
+    }
+
+    function onHeroClick(e) {
+      if (e.target.closest('a, button, input, select, textarea, label, [contenteditable="true"], .section-admin-bar')) return;
+      var rect = hero.getBoundingClientRect();
+      var cx = e.clientX - rect.left;
+      var cy = e.clientY - rect.top;
+      beginReleaseStar();
+      pointer.lastMoveAt = Date.now();
+      ripples.push({ x: cx, y: cy, r: 6, maxR: 260, alpha: 0.65 });
+      for (var i = 0; i < particles.length; i++) {
+        var p = particles[i];
+        var dx = p.x - cx;
+        var dy = p.y - cy;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > 0.5 && dist < 220) {
+          var force = (1 - dist / 220) * 2.4;
+          p.vx += (dx / dist) * force;
+          p.vy += (dy / dist) * force;
+        }
+      }
+    }
+
+    function tick() {
+      if (destroyed) return;
+      ctx.clearRect(0, 0, width, height);
+
+      var i, j, k, p, p2, dx, dy, dist, rgb, linkAlpha;
+
+      // Refresh theme colors smoothly if Admin Studio live-edits the palette
+      var liveTheme = window.CMSStore.getData().theme || theme;
+      goldRgb = hexToRgb(liveTheme.gold || '#C59B43');
+      primaryRgb = hexToRgb(liveTheme.primary || '#0D4A82');
+
+      // Form 9-pointed star once cursor stays idle
+      if (pointer.active && starTarget === 0 && (Date.now() - pointer.lastMoveAt >= STAR_IDLE_MS)) {
+        engageStar();
+      }
+
+      // Smooth continuous morph factor (cubic smoothstep)
+      if (starTarget === 1) {
+        starMorph += (1 - starMorph) * 0.065;
+        if (starMorph > 0.996) starMorph = 1;
+      } else if (starMorph > 0) {
+        starMorph += (0 - starMorph) * 0.085;
+        if (starMorph < 0.008) {
+          finishReleaseStar();
+        }
+      }
+      var ease = starMorph * starMorph * (3 - 2 * starMorph);
+      if (ease > 0.01) {
+        starAngle += 0.0036 * ease;
+      }
+
+      // Update & draw ripples
+      for (i = ripples.length - 1; i >= 0; i--) {
+        var rip = ripples[i];
+        rip.r += 3.2;
+        rip.alpha *= 0.968;
+        if (rip.r >= rip.maxR || rip.alpha < 0.012) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        ctx.beginPath();
+        ctx.arc(rip.x, rip.y, rip.r, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(' + goldRgb.r + ',' + goldRgb.g + ',' + goldRgb.b + ',' + rip.alpha.toFixed(3) + ')';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        if (rip.r > 24) {
+          ctx.beginPath();
+          ctx.arc(rip.x, rip.y, rip.r - 18, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(' + primaryRgb.r + ',' + primaryRgb.g + ',' + primaryRgb.b + ',' + (rip.alpha * 0.55).toFixed(3) + ')';
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+        }
+      }
+
+      // Pass 1: gentle orb-to-orb repulsion (smoothly scaled down between star nodes)
+      for (i = 0; i < particles.length; i++) {
+        p = particles[i];
+        for (j = i + 1; j < particles.length; j++) {
+          p2 = particles[j];
+          var bothStar = (p._starSlot >= 0 && p2._starSlot >= 0);
+          var repScale = bothStar ? (1 - ease) : 1;
+          if (repScale <= 0.01) continue;
+          dx = p.x - p2.x;
+          dy = p.y - p2.y;
+          dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist > 0.5 && dist < 58) {
+            var sep = (1 - dist / 58) * 0.095 * repScale;
+            p.vx += (dx / dist) * sep;
+            p.vy += (dy / dist) * sep;
+            p2.vx -= (dx / dist) * sep;
+            p2.vy -= (dy / dist) * sep;
+          }
+        }
+      }
+
+      // Pass 2: blended cursor homing / close repel / smooth star morph
+      for (i = 0; i < particles.length; i++) {
+        p = particles[i];
+        if (p._starSlot >= 0 && starNodes.length === 9 && ease > 0) {
+          var theta = starAngle + p._starSlot * ((Math.PI * 2) / 9);
+          var tx = starCx + Math.cos(theta) * STAR_RADIUS;
+          var ty = starCy + Math.sin(theta) * STAR_RADIUS;
+          var sdx = tx - p.x;
+          var sdy = ty - p.y;
+          if (starTarget === 1) {
+            var stiffness = 0.02 + ease * 0.068;
+            var damp = 0.94 - ease * 0.14;
+            p.vx = (p.vx + sdx * stiffness) * damp;
+            p.vy = (p.vy + sdy * stiffness) * damp;
+          } else {
+            // Smooth dissolving bloom away from anchored center
+            var relStiff = ease * 0.022;
+            p.vx = (p.vx + sdx * relStiff) * 0.94;
+            p.vy = (p.vy + sdy * relStiff) * 0.94;
+            var odx = p.x - starCx;
+            var ody = p.y - starCy;
+            var odist = Math.sqrt(odx * odx + ody * ody);
+            if (odist > 0.5) {
+              var bloom = 0.035 * (1 - ease);
+              p.vx += (odx / odist) * bloom;
+              p.vy += (ody / odist) * bloom;
+            }
+          }
+          var sspd = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+          if (sspd > 4.2) {
+            p.vx = (p.vx / sspd) * 4.2;
+            p.vy = (p.vy / sspd) * 4.2;
+          }
+          p.x += p.vx;
+          p.y += p.vy;
+          if (ease < 0.25) {
+            if (p.x < -12) p.x = width + 12;
+            if (p.x > width + 12) p.x = -12;
+            if (p.y < -12) p.y = height + 12;
+            if (p.y > height + 12) p.y = -12;
+          }
+          continue;
+        }
+
+        if (pointer.active) {
+          dx = pointer.x - p.x;
+          dy = pointer.y - p.y;
+          dist = Math.sqrt(dx * dx + dy * dy);
+          var freeWeight = 1 - ease;
+          // Star halo clearance push blended smoothly in with ease
+          if (ease > 0.01 && dist < 130) {
+            if (dist < 0.5) {
+              dx = 1;
+              dy = 0;
+              dist = 1;
+            }
+            var frameRepel = (1 - dist / 130) * 0.16 * ease;
+            p.vx -= (dx / dist) * frameRepel;
+            p.vy -= (dy / dist) * frameRepel;
+          }
+          // Normal cursor homing & close-range repel blended smoothly out with (1 - ease)
+          if (freeWeight > 0.01) {
+            if (dist < 68) {
+              if (dist < 0.5) {
+                dx = 1;
+                dy = 0;
+                dist = 1;
+              }
+              var repel = (1 - dist / 68) * 0.42 * freeWeight;
+              p.vx -= (dx / dist) * repel;
+              p.vy -= (dy / dist) * repel;
+            } else if (dist >= 72 && dist < 290) {
+              var pull = (1 - (dist - 72) / (290 - 72)) * 0.15 * freeWeight;
+              p.vx += (dx / dist) * pull;
+              p.vy += (dy / dist) * pull;
+            }
+          }
+        }
+
+        // Smooth speed cap and gentle damping so motion stays lively
+        var spd = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+        if (spd > 3.6) {
+          p.vx = (p.vx / spd) * 3.6;
+          p.vy = (p.vy / spd) * 3.6;
+        } else if (spd > 0.65) {
+          p.vx *= 0.965;
+          p.vy *= 0.965;
+        } else if (spd < 0.18 && spd > 0.001) {
+          p.vx *= 1.03;
+          p.vy *= 1.03;
+        }
+
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < -12) p.x = width + 12;
+        if (p.x > width + 12) p.x = -12;
+        if (p.y < -12) p.y = height + 12;
+        if (p.y > height + 12) p.y = -12;
+      }
+
+      // Draw ambient mote-to-mote constellation threads (smooth cross-fade on star nodes)
+      for (i = 0; i < particles.length; i++) {
+        p = particles[i];
+        for (j = i + 1; j < particles.length; j++) {
+          p2 = particles[j];
+          var involvesStar = (p._starSlot >= 0 || p2._starSlot >= 0);
+          var ambFade = involvesStar ? (1 - ease) : 1;
+          if (ambFade <= 0.01) continue;
+          dx = p.x - p2.x;
+          dy = p.y - p2.y;
+          dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 145) {
+            linkAlpha = (1 - dist / 145) * 0.42 * ambFade;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = 'rgba(' + primaryRgb.r + ',' + primaryRgb.g + ',' + primaryRgb.b + ',' + linkAlpha.toFixed(3) + ')';
+            ctx.lineWidth = 1.35;
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Draw silky 9-pointed star geometry coupled to convergence + ease
+      if (starNodes.length === 9 && ease > 0.01) {
+        var totalErr = 0;
+        for (k = 0; k < 9; k++) {
+          var node = starNodes[k];
+          var nTheta = starAngle + node._starSlot * ((Math.PI * 2) / 9);
+          var ntx = starCx + Math.cos(nTheta) * STAR_RADIUS;
+          var nty = starCy + Math.sin(nTheta) * STAR_RADIUS;
+          var ndx = node.x - ntx;
+          var ndy = node.y - nty;
+          totalErr += Math.sqrt(ndx * ndx + ndy * ndy);
+        }
+        var avgErr = totalErr / 9;
+        var fit = Math.max(0, Math.min(1, 1 - avgErr / 110));
+        var starLineAlpha = ease * (0.15 + 0.85 * fit);
+
+        // Delicate inner {9/4} accent star
+        ctx.beginPath();
+        for (k = 0; k < 9; k++) {
+          var sA = starNodes[k];
+          var sB = starNodes[(k + 4) % 9];
+          ctx.moveTo(sA.x, sA.y);
+          ctx.lineTo(sB.x, sB.y);
+        }
+        ctx.strokeStyle = 'rgba(' + primaryRgb.r + ',' + primaryRgb.g + ',' + primaryRgb.b + ',' + (0.26 * starLineAlpha).toFixed(3) + ')';
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+
+        // Three interlocking golden equilateral triangles (classic 9-pointed star)
+        ctx.beginPath();
+        for (k = 0; k < 9; k++) {
+          var tA = starNodes[k];
+          var tB = starNodes[(k + 3) % 9];
+          ctx.moveTo(tA.x, tA.y);
+          ctx.lineTo(tB.x, tB.y);
+        }
+        ctx.strokeStyle = 'rgba(' + goldRgb.r + ',' + goldRgb.g + ',' + goldRgb.b + ',' + (0.82 * starLineAlpha).toFixed(3) + ')';
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+      }
+
+      // Draw cursor-to-mote threads (cross-fading out smoothly into star) + luminous orbs
+      for (i = 0; i < particles.length; i++) {
+        p = particles[i];
+        if (pointer.active && ease < 0.98) {
+          dx = pointer.x - p.x;
+          dy = pointer.y - p.y;
+          dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 210) {
+            linkAlpha = (1 - dist / 210) * 0.72 * (1 - ease);
+            ctx.beginPath();
+            ctx.moveTo(pointer.x, pointer.y);
+            ctx.lineTo(p.x, p.y);
+            ctx.strokeStyle = 'rgba(' + goldRgb.r + ',' + goldRgb.g + ',' + goldRgb.b + ',' + linkAlpha.toFixed(3) + ')';
+            ctx.lineWidth = 1.85;
+            ctx.stroke();
+          }
+        }
+        var starBlend = (p._starSlot >= 0 && starNodes.length === 9) ? ease : 0;
+        var baseRgb = p.isGold ? goldRgb : primaryRgb;
+        var drawR = Math.round(baseRgb.r + (goldRgb.r - baseRgb.r) * starBlend);
+        var drawG = Math.round(baseRgb.g + (goldRgb.g - baseRgb.g) * starBlend);
+        var drawB = Math.round(baseRgb.b + (goldRgb.b - baseRgb.b) * starBlend);
+        var haloScale = 2.1 + 0.55 * starBlend;
+        var haloOpacity = 0.18 + 0.10 * starBlend;
+        var coreAlpha = Math.min(1, p.alpha + 0.18 * starBlend);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * haloScale, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(' + drawR + ',' + drawG + ',' + drawB + ',' + (p.alpha * haloOpacity).toFixed(3) + ')';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(' + drawR + ',' + drawG + ',' + drawB + ',' + coreAlpha.toFixed(3) + ')';
+        ctx.fill();
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    // 3D perspective tilt + sunlight sheen on the hero photo
+    var mediaWrap = hero.querySelector('.hero-media-wrap');
+    var mediaFrame = mediaWrap ? mediaWrap.querySelector('.media-frame') : null;
+    function onMediaMove(e) {
+      if (!mediaWrap || !mediaFrame) return;
+      if (document.activeElement && mediaWrap.contains(document.activeElement) && document.activeElement.getAttribute('contenteditable') === 'true') {
+        mediaFrame.style.transform = '';
+        mediaWrap.classList.remove('tilting');
+        return;
+      }
+      var rect = mediaFrame.getBoundingClientRect();
+      var px = (e.clientX - rect.left) / Math.max(1, rect.width);
+      var py = (e.clientY - rect.top) / Math.max(1, rect.height);
+      var rx = (0.5 - py) * 9;
+      var ry = (px - 0.5) * 9;
+      mediaFrame.style.transform = 'rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-2px)';
+      mediaWrap.style.setProperty('--sx', (px * 100).toFixed(1) + '%');
+      mediaWrap.style.setProperty('--sy', (py * 100).toFixed(1) + '%');
+      mediaWrap.classList.add('tilting');
+    }
+    function onMediaLeave() {
+      if (!mediaWrap || !mediaFrame) return;
+      mediaFrame.style.transform = '';
+      mediaWrap.classList.remove('tilting');
+    }
+
+    hero.addEventListener('mousemove', onHeroMove);
+    hero.addEventListener('mouseleave', onHeroLeave);
+    hero.addEventListener('click', onHeroClick);
+    if (mediaWrap) {
+      mediaWrap.addEventListener('mousemove', onMediaMove);
+      mediaWrap.addEventListener('mouseleave', onMediaLeave);
+    }
+    window.addEventListener('resize', resize);
+
+    resize();
+    tick();
+
+    heroFlairCleanup = function () {
+      destroyed = true;
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+      hero.removeEventListener('mousemove', onHeroMove);
+      hero.removeEventListener('mouseleave', onHeroLeave);
+      hero.removeEventListener('click', onHeroClick);
+      if (mediaWrap) {
+        mediaWrap.removeEventListener('mousemove', onMediaMove);
+        mediaWrap.removeEventListener('mouseleave', onMediaLeave);
+      }
+    };
   }
 
   function bindQuoteRotator(data) {
@@ -896,9 +1396,6 @@
       currentQuoteIndex = ((idx % quotes.length) + quotes.length) % quotes.length;
       textEl.style.opacity = '0';
       authEl.style.opacity = '0';
-      document.querySelectorAll('#hero-quote-rotator .quote-dot').forEach(function (dot, i) {
-        dot.classList.toggle('active', i === currentQuoteIndex);
-      });
       quoteFadeTimer = setTimeout(function () {
         quoteFadeTimer = null;
         if (document.activeElement === textEl || document.activeElement === authEl) {
@@ -924,13 +1421,6 @@
         setQuote(currentQuoteIndex + 1);
       }, 4500);
     }
-
-    document.querySelectorAll('#hero-quote-rotator .quote-dot').forEach(function (dot) {
-      dot.addEventListener('click', function () {
-        setQuote(parseInt(dot.getAttribute('data-quote-idx'), 10) || 0);
-        startTimer();
-      });
-    });
 
     startTimer();
   }
@@ -1072,7 +1562,6 @@
           '<span class="eyebrow" data-cms-path="events.eyebrow">' + renderCmsHtml(evData.eyebrow || 'Events & Gatherings') + '</span>' +
           '<h1 data-cms-path="events.title">' + renderCmsHtml(evData.title || 'Wollongong Bahá’í Events') + '</h1>' +
           '<p data-cms-path="events.subtitle">' + renderCmsHtml(evData.subtitle || '') + '</p>' +
-          '<div class="nl-cadence-note" data-cms-path="events.scheduleNote">' + renderCmsHtml(evData.scheduleNote || '') + '</div>' +
         '</div>' +
       '</section>' +
       '<section class="page-section theme-alabaster">' +
@@ -1208,6 +1697,7 @@
   }
 
   function renderAll(preserveScroll) {
+    cleanupHeroFlair();
     var sx = preserveScroll ? window.scrollX : 0;
     var sy = preserveScroll ? window.scrollY : 0;
     var page = document.body.getAttribute('data-page') || 'home';
