@@ -1,6 +1,6 @@
 /* ==========================================================================
    BAHÁ'Í COMMUNITY OF WOLLONGONG — FRONTEND RENDERER
-   Supports Home, Events sub-site, and Quarterly Newsletter sub-site.
+   Supports Home and Events sub-site.
    Full inline CMS bindings on every visible text element, zero decorative
    dingbat symbols, and timezone-safe recurring event dates (Weekly,
    Bi-weekly, Every 19 Days).
@@ -12,8 +12,6 @@
   var currentQuoteIndex = 0;
   var quoteTimer = null;
   var quoteFadeTimer = null;
-  var newsletterSearch = '';
-  var newsletterStatusFilter = 'all';
   var eventsActivityFilter = 'all';
   var eventsRecurrenceFilter = 'all';
 
@@ -144,13 +142,6 @@
         '<path d="M0 315 Q160 295 310 320 T600 305 L600 400 L0 400 Z" fill="#0D4A82" fill-opacity="0.18"/>' +
         '<circle cx="485" cy="95" r="42" fill="#C59B43" fill-opacity="0.22"/>' +
         '<path d="M0 352 Q150 336 300 354 T600 344" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>' +
-      '</svg>';
-    }
-    if (scene === 'newsletter') {
-      return '<svg class="placeholder-svg-bg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" fill="none">' +
-        '<circle cx="520" cy="70" r="140" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.5"/>' +
-        '<circle cx="520" cy="70" r="95" stroke="#F4D892" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="4 6"/>' +
-        '<path d="M0 310 Q180 245 360 295 T600 255 L600 400 L0 400 Z" fill="#ffffff" fill-opacity="0.08"/>' +
       '</svg>';
     }
     return '<svg class="placeholder-svg-bg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" fill="none">' +
@@ -379,16 +370,14 @@
 
     var linksHtml = navItems.map(function (item, i) {
       if (item.visible === false) return '';
-      var isNl = item.style === 'newsletter' || (item.href && item.href.indexOf('newsletter.html') !== -1);
       var isEv = item.style === 'subsite' || (item.href && item.href.indexOf('events.html') !== -1);
-      var isActive = (page === 'newsletter' && isNl) ||
-                     (page === 'events' && isEv) ||
+      var isActive = (page === 'events' && isEv) ||
                      (page === 'home' && item.href === 'index.html#home');
       var href = item.href || '#';
       if (page === 'home' && href.indexOf('index.html#') === 0) {
         href = href.replace('index.html', '');
       }
-      var cls = 'nav-link' + (isNl ? ' nav-newsletter' : (isEv ? ' nav-subsite' : '')) + (isActive ? ' active' : '');
+      var cls = 'nav-link' + (isEv ? ' nav-subsite' : '') + (isActive ? ' active' : '');
       return '<a href="' + escapeHtml(safeUrl(href, '#')) + '" class="' + cls + '">' +
         '<span>' + escapeHtml(item.label) + '</span></a>';
     }).join('');
@@ -469,7 +458,8 @@
               '<li><a href="' + escapeHtml(safeUrl(soc.facebook.url)) + '" class="js-social-link" data-social-key="facebook">Facebook (Placeholder)</a></li>' +
               '<li><a href="' + escapeHtml(safeUrl(soc.instagram.url)) + '" class="js-social-link" data-social-key="instagram">Instagram (Placeholder)</a></li>' +
               '<li><a href="' + escapeHtml(safeUrl(soc.whatsapp.url)) + '" class="js-social-link" data-social-key="whatsapp">WhatsApp Updates</a></li>' +
-              '<li><a href="' + escapeHtml(safeUrl(soc.nationalSite.url)) + '" target="_blank" rel="noopener">bahai.org.au</a></li>' +
+              '<li><a href="' + escapeHtml(safeUrl(soc.nationalSite ? soc.nationalSite.url : 'https://bahai.org.au', 'https://bahai.org.au')) + '" target="_blank" rel="noopener">bahai.org.au (Australia)</a></li>' +
+              '<li><a href="' + escapeHtml(safeUrl(soc.globalSite ? soc.globalSite.url : 'https://www.bahai.org', 'https://www.bahai.org')) + '" target="_blank" rel="noopener">bahai.org (Worldwide)</a></li>' +
             '</ul>' +
           '</div>' +
           '<div>' +
@@ -512,7 +502,7 @@
       : '';
     return '<a href="' + escapeHtml(safeUrl(socItem.url, '#')) + '" class="social-card-link js-social-link" data-social-key="' + escapeHtml(key) + '"' +
       (isPh ? '' : ' target="_blank" rel="noopener"') + '>' +
-      '<span class="social-icon-box ' + escapeHtml(key === 'nationalSite' ? 'national' : key) + '">' + iconHtml + '</span>' +
+      '<span class="social-icon-box ' + escapeHtml(key === 'nationalSite' ? 'national' : (key === 'globalSite' ? 'global' : key)) + '">' + iconHtml + '</span>' +
       '<span class="social-card-text">' +
         '<strong><span data-cms-path="socials.' + escapeHtml(key) + '.label">' + renderCmsHtml(socItem.label) + '</span></strong>' +
         '<span data-cms-path="socials.' + escapeHtml(key) + '.description">' + renderCmsHtml(socItem.description || socItem.handle || '') + '</span>' +
@@ -602,13 +592,16 @@
             '<div>' +
               '<h3 style="font-size:clamp(1.45rem,2.4vw,1.95rem);" data-cms-path="about.splitTitle">' + renderCmsHtml(data.about.splitTitle) + '</h3>' +
               '<p data-cms-path="about.splitBody" style="color:var(--color-text-muted);">' + renderCmsHtml(data.about.splitBody) + '</p>' +
-              '<a href="' + escapeHtml(safeUrl(data.about.splitCtaHref, 'https://www.bahai.org.au')) + '" target="_blank" rel="noopener" class="btn btn-secondary"><span data-cms-path="about.splitCtaText">' + renderCmsHtml(data.about.splitCtaText) + '</span></a>' +
+              '<div style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;">' +
+                '<a href="' + escapeHtml(safeUrl(data.about.splitCtaHref, 'https://bahai.org.au')) + '" target="_blank" rel="noopener" class="btn btn-secondary"><span data-cms-path="about.splitCtaText">' + renderCmsHtml(data.about.splitCtaText) + '</span></a>' +
+                '<a href="' + escapeHtml(safeUrl(data.about.globalCtaHref, 'https://www.bahai.org')) + '" target="_blank" rel="noopener" class="btn btn-secondary"><span data-cms-path="about.globalCtaText">' + renderCmsHtml(data.about.globalCtaText || 'Worldwide Bahá’í Community (bahai.org)') + '</span></a>' +
+              '</div>' +
             '</div>' +
             '<div class="split-media">' + renderMediaFrame('aboutSplit') + '</div>' +
           '</div>' +
           '<div class="brand-alignment-note">' +
             '<span data-cms-path="about.alignmentText">' + renderCmsHtml(data.about.alignmentText) + '</span>' +
-            '<a href="newsletter.html" class="btn btn-sm btn-primary"><span data-cms-path="about.alignmentCtaText">' + renderCmsHtml(data.about.alignmentCtaText || 'Preview Quarterly Newsletter') + '</span></a>' +
+            '<a href="events.html" class="btn btn-sm btn-primary js-go-events" data-activity-filter="all"><span data-cms-path="about.alignmentCtaText">' + renderCmsHtml(data.about.alignmentCtaText || 'Explore Local Events') + '</span></a>' +
           '</div>' +
         '</div>' +
       '</section>';
@@ -673,6 +666,7 @@
                 renderSocialCardLink('instagram', soc.instagram, SVG.instagram) +
                 renderSocialCardLink('whatsapp', soc.whatsapp, SVG.whatsapp) +
                 renderSocialCardLink('nationalSite', soc.nationalSite, SVG.globe) +
+                renderSocialCardLink('globalSite', soc.globalSite, SVG.globe) +
               '</div>' +
             '</div>' +
             '<div class="form-card">' +
@@ -683,7 +677,7 @@
                   '<span class="form-label" data-cms-path="getInvolved.channelsPrompt">' + renderCmsHtml(gi.channelsPrompt || 'I would like to receive:') + '</span>' +
                   '<div class="checkbox-card-group">' +
                     '<label class="checkbox-card"><input type="checkbox" name="channels" value="WhatsApp Updates" checked><span><strong data-cms-path="getInvolved.optWhatsappTitle">' + renderCmsHtml(gi.optWhatsappTitle || 'WhatsApp Updates') + '</strong><br><small data-cms-path="getInvolved.optWhatsappSub">' + renderCmsHtml(gi.optWhatsappSub || 'Local invitations & reminders') + '</small></span></label>' +
-                    '<label class="checkbox-card"><input type="checkbox" name="channels" value="Quarterly E-Newsletter" checked><span><strong data-cms-path="getInvolved.optNewsletterTitle">' + renderCmsHtml(gi.optNewsletterTitle || 'Quarterly E-Newsletter') + '</strong><br><small data-cms-path="getInvolved.optNewsletterSub">' + renderCmsHtml(gi.optNewsletterSub || 'Seasonal digest (when launched)') + '</small></span></label>' +
+                    '<label class="checkbox-card"><input type="checkbox" name="channels" value="Email Updates" checked><span><strong data-cms-path="getInvolved.optEmailTitle">' + renderCmsHtml(gi.optEmailTitle || 'Email Updates') + '</strong><br><small data-cms-path="getInvolved.optEmailSub">' + renderCmsHtml(gi.optEmailSub || 'Occasional local invitations & news') + '</small></span></label>' +
                   '</div>' +
                 '</div>' +
                 '<div class="form-grid-2">' +
@@ -758,12 +752,14 @@
               '<div class="contact-national-box">' +
                 '<strong style="display:block;color:var(--color-primary);margin-bottom:0.25rem;" data-cms-path="contact.nationalTitle">' + renderCmsHtml(c.nationalTitle) + '</strong>' +
                 '<p style="margin-bottom:0.45rem;font-size:0.86rem;color:var(--color-text-muted);" data-cms-path="contact.nationalBody">' + renderCmsHtml(c.nationalBody) + '</p>' +
-                '<div style="font-size:0.88rem;font-weight:600;">Email: <a href="mailto:' + escapeHtml(c.nationalEmail) + '" data-cms-path="contact.nationalEmail">' + renderCmsHtml(c.nationalEmail) + '</a> &nbsp;|&nbsp; Phone: <span data-cms-path="contact.nationalPhone">' + renderCmsHtml(c.nationalPhone) + '</span></div>' +
+                '<div style="font-size:0.88rem;font-weight:600;margin-bottom:0.4rem;">Email: <a href="mailto:' + escapeHtml(c.nationalEmail) + '" data-cms-path="contact.nationalEmail">' + renderCmsHtml(c.nationalEmail) + '</a> &nbsp;|&nbsp; Phone: <span data-cms-path="contact.nationalPhone">' + renderCmsHtml(c.nationalPhone) + '</span></div>' +
+                '<div style="font-size:0.85rem;">Official Sites: <a href="https://bahai.org.au" target="_blank" rel="noopener">bahai.org.au</a> &nbsp;|&nbsp; <a href="https://www.bahai.org" target="_blank" rel="noopener">bahai.org</a></div>' +
               '</div>' +
               '<div class="social-pill-row">' +
                 '<a class="social-pill js-social-link" data-social-key="facebook" href="' + escapeHtml(safeUrl(s.facebook.url)) + '">' + SVG.facebook + ' Facebook</a>' +
                 '<a class="social-pill js-social-link" data-social-key="instagram" href="' + escapeHtml(safeUrl(s.instagram.url)) + '">' + SVG.instagram + ' Instagram</a>' +
-                '<a class="social-pill" href="' + escapeHtml(safeUrl(s.nationalSite.url)) + '" target="_blank" rel="noopener">' + SVG.globe + ' bahai.org.au</a>' +
+                '<a class="social-pill" href="' + escapeHtml(safeUrl(s.nationalSite ? s.nationalSite.url : 'https://bahai.org.au', 'https://bahai.org.au')) + '" target="_blank" rel="noopener">' + SVG.globe + ' bahai.org.au</a>' +
+                '<a class="social-pill" href="' + escapeHtml(safeUrl(s.globalSite ? s.globalSite.url : 'https://www.bahai.org', 'https://www.bahai.org')) + '" target="_blank" rel="noopener">' + SVG.globe + ' bahai.org</a>' +
               '</div>' +
             '</div>' +
             '<div class="form-card">' +
@@ -963,7 +959,7 @@
         }
         if (!channels.length) {
           fb.className = 'form-feedback error';
-          fb.textContent = 'Please select at least one update channel (WhatsApp and/or Quarterly E-Newsletter).';
+          fb.textContent = 'Please select at least one update channel (WhatsApp and/or Email Updates).';
           return;
         }
         if (!consent) {
@@ -1130,8 +1126,8 @@
   }
 
   function openEventDetailModal(eventId) {
-    var modal = document.getElementById('newsletter-reader-modal');
-    var body = document.getElementById('reader-modal-body');
+    var modal = document.getElementById('public-detail-modal');
+    var body = document.getElementById('detail-modal-body');
     if (!modal || !body) return;
     var data = window.CMSStore.getData();
     var evIdx = ((data.events && data.events.items) || []).findIndex(function (e) { return e.id === eventId; });
@@ -1151,7 +1147,7 @@
 
     body.innerHTML =
       '<div class="plain-kicker" style="margin-bottom:0.55rem;">' + escapeHtml(actName) + ' &mdash; ' + escapeHtml(rec.label) + '</div>' +
-      '<h2 id="reader-modal-title" style="font-size:clamp(1.55rem,2.6vw,2.05rem);margin-bottom:1rem;">' + escapeHtml(ev.title) + '</h2>' +
+      '<h2 id="detail-modal-title" style="font-size:clamp(1.55rem,2.6vw,2.05rem);margin-bottom:1rem;">' + escapeHtml(ev.title) + '</h2>' +
       '<div class="event-detail-grid" style="margin-bottom:1rem;">' +
         '<div><strong>' + (rec.days > 0 ? 'Next Date' : 'Date') + '</strong>' + escapeHtml(dates.formattedNext) + '</div>' +
         '<div><strong>Time</strong>' + escapeHtml(ev.time || 'TBA') + '</div>' +
@@ -1169,234 +1165,18 @@
     document.body.classList.add('modal-open');
 
     var enq = document.getElementById('event-modal-enquire');
-    if (enq) enq.addEventListener('click', closeReaderModal);
+    if (enq) enq.addEventListener('click', closeDetailModal);
     var editBtn = body.querySelector('.js-edit-event-modal');
     if (editBtn && window.AdminStudio && window.AdminStudio.openEventModal) {
       editBtn.addEventListener('click', function () {
-        closeReaderModal();
+        closeDetailModal();
         window.AdminStudio.openEventModal(ev.id);
       });
     }
   }
 
-  // Newsletter Sub-Site Renderer
-  function renderNewsletter(data) {
-    var main = document.getElementById('main-content');
-    if (!main) return;
-    var nl = data.newsletter || { issues: [] };
-    var issues = Array.isArray(nl.issues) ? nl.issues : [];
-
-    var featIdx = issues.findIndex(function (i) { return i.featured; });
-    if (featIdx < 0 && issues.length > 0) featIdx = 0;
-    var featured = featIdx >= 0 ? issues[featIdx] : null;
-
-    var indexed = issues.map(function (item, idx) { return { item: item, idx: idx }; }).filter(function (entry) {
-      var item = entry.item;
-      if (newsletterStatusFilter !== 'all' && item.status !== newsletterStatusFilter) return false;
-      if (newsletterSearch) {
-        var q = newsletterSearch.toLowerCase();
-        var hay = (item.title + ' ' + item.season + ' ' + item.issueNumber + ' ' + item.summary).toLowerCase();
-        if (hay.indexOf(q) === -1) return false;
-      }
-      return true;
-    });
-
-    var featuredHtml = featured
-      ? '<section class="page-section theme-white" style="padding:3.5rem 0;">' +
-          '<div class="container">' +
-            '<div class="section-header align-left" style="margin-bottom:1.5rem;display:flex;align-items:flex-end;justify-content:space-between;max-width:none;flex-wrap:wrap;gap:1rem;">' +
-              '<div><span class="eyebrow" data-cms-path="newsletter.featuredEyebrow">' + renderCmsHtml(nl.featuredEyebrow || 'Featured Edition') + '</span>' +
-              '<h2 class="section-title" style="margin-bottom:0;" data-cms-path="newsletter.featuredHeading">' + renderCmsHtml(nl.featuredHeading || 'Latest Quarterly Preview') + '</h2></div>' +
-              (isAdminLoggedIn() ? '<button type="button" class="btn btn-primary btn-sm" id="nl-quick-new-issue-btn">+ New Newsletter Issue</button>' : '') +
-            '</div>' +
-            '<article class="nl-featured-card">' +
-              renderMediaFrame(featured.mediaKey || 'nlAutumn', { ratio: 'card' }) +
-              '<div class="nl-featured-body">' +
-                '<div class="nl-meta-row">' +
-                  '<span class="plain-kicker-muted">' +
-                    (featured.status === 'draft' ? 'Draft Preview &mdash; ' : '') +
-                    '<span data-cms-path="newsletter.issues[' + featIdx + '].issueNumber">' + renderCmsHtml(featured.issueNumber) + '</span> &mdash; ' +
-                    '<span data-cms-path="newsletter.issues[' + featIdx + '].season">' + renderCmsHtml(featured.season) + '</span>' +
-                  '</span>' +
-                '</div>' +
-                '<h2 data-cms-path="newsletter.issues[' + featIdx + '].title">' + renderCmsHtml(featured.title) + '</h2>' +
-                '<p style="color:var(--color-text-muted);" data-cms-path="newsletter.issues[' + featIdx + '].summary">' + renderCmsHtml(featured.summary) + '</p>' +
-                '<div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:0.5rem;">' +
-                  '<button type="button" class="btn btn-primary js-read-issue" data-issue-id="' + escapeHtml(featured.id) + '">Read Full Issue</button>' +
-                  (isAdminLoggedIn() ? '<button type="button" class="btn btn-secondary js-edit-issue" data-issue-id="' + escapeHtml(featured.id) + '">Edit Issue</button>' : '') +
-                '</div>' +
-              '</div>' +
-            '</article>' +
-          '</div>' +
-        '</section>'
-      : '';
-
-    var cardsHtml = indexed.length
-      ? indexed.map(function (entry) {
-          var issue = entry.item;
-          var idx = entry.idx;
-          return '<article class="nl-issue-card">' +
-            renderMediaFrame(issue.mediaKey || 'nlAutumn', { ratio: 'card', hideCaption: true }) +
-            '<div class="nl-issue-body">' +
-              '<div class="nl-meta-row">' +
-                '<span class="plain-kicker-muted">' +
-                  (issue.status === 'draft' ? 'Draft &mdash; ' : '') +
-                  '<span data-cms-path="newsletter.issues[' + idx + '].season">' + renderCmsHtml(issue.season) + '</span>' +
-                '</span>' +
-              '</div>' +
-              '<h3 data-cms-path="newsletter.issues[' + idx + '].title">' + renderCmsHtml(issue.title) + '</h3>' +
-              '<p data-cms-path="newsletter.issues[' + idx + '].summary">' + renderCmsHtml(issue.summary) + '</p>' +
-              '<div class="nl-issue-footer">' +
-                '<button type="button" class="btn btn-sm btn-primary js-read-issue" data-issue-id="' + escapeHtml(issue.id) + '">Read Issue</button>' +
-                (isAdminLoggedIn() ? '<button type="button" class="btn btn-sm btn-secondary js-edit-issue" data-issue-id="' + escapeHtml(issue.id) + '">Edit</button>' : '<small style="color:var(--color-text-muted);">' + escapeHtml(issue.publishDate || '') + '</small>') +
-              '</div>' +
-            '</div>' +
-          '</article>';
-        }).join('')
-      : '<p style="color:var(--color-text-muted);grid-column:1/-1;">No newsletter issues match your filter.</p>';
-
-    main.innerHTML =
-      '<section class="nl-hero">' +
-        '<div class="container">' +
-          '<a href="index.html" class="nl-hero-back">Back to Wollongong Home</a><br>' +
-          '<span class="eyebrow" data-cms-path="newsletter.eyebrow">' + renderCmsHtml(nl.eyebrow) + '</span>' +
-          '<h1 data-cms-path="newsletter.title">' + renderCmsHtml(nl.title) + '</h1>' +
-          '<p data-cms-path="newsletter.subtitle">' + renderCmsHtml(nl.subtitle || '') + '</p>' +
-          '<div class="nl-cadence-note" data-cms-path="newsletter.cadenceNote">' + renderCmsHtml(nl.cadenceNote || '') + '</div>' +
-        '</div>' +
-      '</section>' +
-      featuredHtml +
-      '<section class="page-section theme-alabaster">' +
-        '<div class="container">' +
-          '<div class="nl-toolbar">' +
-            '<div>' +
-              '<h2 style="margin-bottom:0.2rem;" data-cms-path="newsletter.archiveHeading">' + renderCmsHtml(nl.archiveHeading || 'Quarterly Archive') + '</h2>' +
-              '<p style="color:var(--color-text-muted);font-size:0.92rem;margin:0;" data-cms-path="newsletter.archiveSubtitle">' + renderCmsHtml(nl.archiveSubtitle || 'Browse sample seasonal editions. Admins can publish, draft, or create issues anytime.') + '</p>' +
-            '</div>' +
-            '<div style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;">' +
-              '<select id="nl-status-filter" class="form-control" style="width:auto;">' +
-                '<option value="all"' + (newsletterStatusFilter === 'all' ? ' selected' : '') + '>All Editions</option>' +
-                '<option value="published"' + (newsletterStatusFilter === 'published' ? ' selected' : '') + '>Published</option>' +
-                '<option value="draft"' + (newsletterStatusFilter === 'draft' ? ' selected' : '') + '>Drafts</option>' +
-              '</select>' +
-              '<input type="search" id="nl-search-input" class="form-control nl-search-input" placeholder="Search issues..." value="' + escapeHtml(newsletterSearch) + '">' +
-            '</div>' +
-          '</div>' +
-          '<div class="nl-issues-grid">' + cardsHtml + '</div>' +
-        '</div>' +
-      '</section>' +
-      '<section class="page-section theme-coastal">' +
-        '<div class="container">' +
-          '<div class="nl-subscribe-strip">' +
-            '<div>' +
-              '<span class="eyebrow" data-cms-path="newsletter.subscribeEyebrow">' + renderCmsHtml(nl.subscribeEyebrow || 'Stay Updated') + '</span>' +
-              '<h2 data-cms-path="newsletter.subscribeTitle" style="font-size:1.65rem;">' + renderCmsHtml(nl.subscribeTitle) + '</h2>' +
-              '<p data-cms-path="newsletter.subscribeBody" style="color:var(--color-text-muted);margin-bottom:0;">' + renderCmsHtml(nl.subscribeBody) + '</p>' +
-            '</div>' +
-            '<form id="nl-subscribe-form" novalidate>' +
-              '<div class="form-grid-2">' +
-                '<div class="form-group" style="margin-bottom:0.75rem;"><input class="form-control" id="nl-sub-name" type="text" required placeholder="Your Name *"></div>' +
-                '<div class="form-group" style="margin-bottom:0.75rem;"><input class="form-control" id="nl-sub-email" type="email" required placeholder="Email Address *"></div>' +
-              '</div>' +
-              '<div style="display:flex;gap:0.75rem;flex-wrap:wrap;">' +
-                '<input class="form-control" id="nl-sub-phone" type="tel" placeholder="Optional WhatsApp Mobile" style="flex:1;min-width:190px;">' +
-                '<button type="submit" class="btn btn-primary"><span data-cms-path="newsletter.subscribeButtonText">' + renderCmsHtml(nl.subscribeButtonText || 'Subscribe') + '</span></button>' +
-              '</div>' +
-              '<div id="nl-sub-feedback" class="form-feedback hidden" role="status"></div>' +
-            '</form>' +
-          '</div>' +
-        '</div>' +
-      '</section>';
-
-    var searchEl = document.getElementById('nl-search-input');
-    if (searchEl) {
-      searchEl.addEventListener('input', function () {
-        newsletterSearch = searchEl.value;
-        var pos = searchEl.selectionStart;
-        renderNewsletter(window.CMSStore.getData());
-        if (window.AdminStudio && window.AdminStudio.onAfterRender) window.AdminStudio.onAfterRender();
-        var next = document.getElementById('nl-search-input');
-        if (next) { next.focus(); next.setSelectionRange(pos, pos); }
-      });
-    }
-    var filterEl = document.getElementById('nl-status-filter');
-    if (filterEl) {
-      filterEl.addEventListener('change', function () {
-        newsletterStatusFilter = filterEl.value;
-        renderNewsletter(window.CMSStore.getData());
-        if (window.AdminStudio && window.AdminStudio.onAfterRender) window.AdminStudio.onAfterRender();
-      });
-    }
-    document.querySelectorAll('.js-read-issue').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        openReaderModal(btn.getAttribute('data-issue-id'));
-      });
-    });
-    var subForm = document.getElementById('nl-subscribe-form');
-    if (subForm) {
-      subForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var fb = document.getElementById('nl-sub-feedback');
-        var name = document.getElementById('nl-sub-name').value.trim();
-        var email = document.getElementById('nl-sub-email').value.trim();
-        var phone = document.getElementById('nl-sub-phone').value.trim();
-        if (!name || !email || email.indexOf('@') === -1) {
-          fb.className = 'form-feedback error';
-          fb.textContent = 'Please enter your name and a valid email address.';
-          return;
-        }
-        window.CMSStore.addSubmission('newsletter', {
-          name: name, email: email, phone: phone, channels: ['Quarterly E-Newsletter'], subject: 'Newsletter Sub-Site Subscription'
-        });
-        subForm.reset();
-        fb.className = 'form-feedback success';
-        fb.textContent = 'Thank you! Saved to the Admin Studio Inbox.';
-        showToast('Newsletter subscription saved.', 'success');
-      });
-    }
-  }
-
-  function openReaderModal(issueId) {
-    var modal = document.getElementById('newsletter-reader-modal');
-    var body = document.getElementById('reader-modal-body');
-    if (!modal || !body) return;
-    var data = window.CMSStore.getData();
-    var issueIdx = (data.newsletter.issues || []).findIndex(function (i) { return i.id === issueId; });
-    if (issueIdx < 0) return;
-    var issue = data.newsletter.issues[issueIdx];
-
-    var articlesHtml = (issue.articles || []).map(function (art, aIdx) {
-      return '<div class="reader-article-block">' +
-        '<h3 data-cms-path="newsletter.issues[' + issueIdx + '].articles[' + aIdx + '].heading">' + renderCmsHtml(art.heading) + '</h3>' +
-        '<p style="white-space:pre-line;" data-cms-path="newsletter.issues[' + issueIdx + '].articles[' + aIdx + '].body">' + renderCmsHtml(art.body) + '</p>' +
-      '</div>';
-    }).join('');
-
-    body.innerHTML =
-      '<div class="nl-meta-row" style="margin-bottom:0.65rem;">' +
-        '<span class="plain-kicker-muted">' +
-          (issue.status === 'draft' ? 'Draft Preview &mdash; ' : '') +
-          '<span data-cms-path="newsletter.issues[' + issueIdx + '].issueNumber">' + renderCmsHtml(issue.issueNumber) + '</span> &mdash; ' +
-          '<span data-cms-path="newsletter.issues[' + issueIdx + '].season">' + renderCmsHtml(issue.season) + '</span> &mdash; ' +
-          escapeHtml(issue.publishDate || '') +
-        '</span>' +
-      '</div>' +
-      '<h2 id="reader-modal-title" style="font-size:clamp(1.65rem,3vw,2.2rem);margin-bottom:1rem;" data-cms-path="newsletter.issues[' + issueIdx + '].title">' + renderCmsHtml(issue.title) + '</h2>' +
-      renderMediaFrame(issue.mediaKey || 'nlAutumn', { ratio: 'wide' }) +
-      (issue.quote ? '<div class="reader-quote-box" data-cms-path="newsletter.issues[' + issueIdx + '].quote">' + renderCmsHtml(issue.quote) + '</div>' : '') +
-      '<p style="font-size:1.04rem;color:var(--color-text-muted);margin-top:1.1rem;" data-cms-path="newsletter.issues[' + issueIdx + '].summary">' + renderCmsHtml(issue.summary) + '</p>' +
-      articlesHtml;
-
-    modal.classList.remove('hidden');
-    document.body.classList.add('modal-open');
-
-    if (window.AdminStudio && window.AdminStudio.onAfterRender) {
-      window.AdminStudio.onAfterRender();
-    }
-  }
-
-  function closeReaderModal() {
-    var modal = document.getElementById('newsletter-reader-modal');
+  function closeDetailModal() {
+    var modal = document.getElementById('public-detail-modal');
     if (modal) {
       modal.classList.add('hidden');
       document.body.classList.remove('modal-open');
@@ -1437,9 +1217,7 @@
     applyTheme(data.theme || {});
     renderNoticeAndArchive(data);
     renderHeader(data, page);
-    if (page === 'newsletter') {
-      renderNewsletter(data);
-    } else if (page === 'events') {
+    if (page === 'events') {
       renderEventsPage(data);
     } else {
       renderHome(data);
@@ -1457,13 +1235,13 @@
   }
 
   function switchPage(targetPage, targetHash, activityFilter) {
-    var next = (targetPage === 'newsletter' || targetPage === 'events') ? targetPage : 'home';
+    var next = targetPage === 'events' ? 'events' : 'home';
     if (next === 'events') {
       eventsActivityFilter = activityFilter || 'all';
       eventsRecurrenceFilter = 'all';
     }
     document.body.setAttribute('data-page', next);
-    closeReaderModal();
+    closeDetailModal();
     renderAll(false);
     if (next === 'home' && targetHash) {
       var id = targetHash.replace(/^#/, '');
@@ -1496,10 +1274,7 @@
       // Only block editable inner span clicks while Live Edit is active; header nav links always navigate
       if (document.body.classList.contains('live-edit-active') && e.target.hasAttribute('data-cms-path')) return;
       var href = anchor.getAttribute('href') || '';
-      if (href === 'newsletter.html' || href.indexOf('newsletter.html#') === 0) {
-        e.preventDefault();
-        switchPage('newsletter');
-      } else if (anchor.classList.contains('js-go-events') || href === 'events.html' || href.indexOf('events.html?') === 0 || href.indexOf('events.html#') === 0) {
+      if (anchor.classList.contains('js-go-events') || href === 'events.html' || href.indexOf('events.html?') === 0 || href.indexOf('events.html#') === 0) {
         e.preventDefault();
         var filterVal = anchor.getAttribute('data-activity-filter');
         if (!filterVal && href.indexOf('activity=') !== -1) {
@@ -1528,12 +1303,12 @@
       }
     });
 
-    var closeReaderBtn = document.getElementById('close-reader-modal');
-    var readerModal = document.getElementById('newsletter-reader-modal');
-    if (closeReaderBtn) closeReaderBtn.addEventListener('click', closeReaderModal);
-    if (readerModal) {
-      readerModal.addEventListener('click', function (e) {
-        if (e.target === readerModal) closeReaderModal();
+    var closeDetailBtn = document.getElementById('close-detail-modal');
+    var detailModal = document.getElementById('public-detail-modal');
+    if (closeDetailBtn) closeDetailBtn.addEventListener('click', closeDetailModal);
+    if (detailModal) {
+      detailModal.addEventListener('click', function (e) {
+        if (e.target === detailModal) closeDetailModal();
       });
     }
 
@@ -1550,7 +1325,6 @@
     renderCmsHtml: renderCmsHtml,
     safeUrl: safeUrl,
     showToast: showToast,
-    openReaderModal: openReaderModal,
     openEventDetailModal: openEventDetailModal,
     computeEventDates: computeEventDates,
     getRecurrenceMeta: getRecurrenceMeta,

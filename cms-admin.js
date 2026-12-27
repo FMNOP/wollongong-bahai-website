@@ -3,7 +3,7 @@
    Accessible via Footer "Admin Login", keyboard shortcut Ctrl+Shift+A,
    or URL hash #admin. Zero decorative symbols, auto-enables Live Edit
    on sign-in, manages specific Events (Weekly / Bi-weekly / Every 19 Days),
-   Newsletter issues, Media & Consent, Design, Settings, Inbox, and Backups.
+   Media & Consent, Design, Inbox, and Backups.
    ========================================================================== */
 
 (function (window, document) {
@@ -83,7 +83,6 @@
           '<button type="button" class="admin-bar-btn primary" id="ab-open-drawer">Studio Drawer</button>' +
           '<button type="button" class="admin-bar-btn" id="ab-go-home">Home</button>' +
           '<button type="button" class="admin-bar-btn" id="ab-go-events">Events</button>' +
-          '<button type="button" class="admin-bar-btn" id="ab-go-nl">Newsletter</button>' +
         '</div>' +
         '<div class="admin-topbar-group">' +
           '<span id="ab-user-label" class="hide-sm" style="color:rgba(255,255,255,0.72);font-size:0.78rem;"></span>' +
@@ -111,7 +110,6 @@
         '<nav class="admin-tabs" id="admin-tabs">' +
           '<button type="button" class="admin-tab-btn" data-tab="page">Page</button>' +
           '<button type="button" class="admin-tab-btn" data-tab="events">Events</button>' +
-          '<button type="button" class="admin-tab-btn" data-tab="newsletter">Newsletter</button>' +
           '<button type="button" class="admin-tab-btn" data-tab="design">Design</button>' +
           '<button type="button" class="admin-tab-btn" data-tab="inbox">Inbox</button>' +
           '<button type="button" class="admin-tab-btn" data-tab="backup">Backup</button>' +
@@ -125,11 +123,11 @@
           '<button type="button" class="modal-close-btn" id="close-login-modal" aria-label="Close login">&times;</button>' +
           '<span class="eyebrow">Administration</span>' +
           '<h2 id="admin-login-title">Admin Studio Login</h2>' +
-          '<p style="color:var(--color-text-muted);font-size:0.9rem;">Sign in to edit page text directly on the page, upload local photos, track consent, schedule weekly/bi-weekly/19-day events, customize branding, and manage the quarterly newsletter.</p>' +
+          '<p style="color:var(--color-text-muted);font-size:0.9rem;">Sign in to edit page text directly on the page, upload local photos, track consent, schedule weekly/bi-weekly/19-day events, and customize branding.</p>' +
           '<form id="admin-login-form" novalidate>' +
             '<div class="form-group">' +
               '<label class="form-label" for="al-user">Username</label>' +
-              '<input class="form-control" id="al-user" type="text" autocomplete="username" required placeholder="e.g. admin">' +
+              '<input class="form-control" id="al-user" type="text" autocomplete="username" required placeholder="e.g. fazel">' +
             '</div>' +
             '<div class="form-group">' +
               '<label class="form-label" for="al-pass">Password</label>' +
@@ -140,12 +138,12 @@
           '</form>' +
           '<details id="al-hint-box" class="cred-hint-box">' +
             '<summary>Mock-up Reviewer Credentials</summary>' +
-            '<p style="margin:0.55rem 0 0;">Try <code>admin</code> / <code>wollongong</code>, <code>fazel</code> / <code>wollongong</code>, or <code>meiling</code> / <code>wollongong</code>.</p>' +
+            '<p style="margin:0.55rem 0 0;">Try <code>fazel</code> / <code>wollongong</code>.</p>' +
           '</details>' +
         '</div>' +
       '</div>' +
 
-      // Reusable Admin Editor Modal (Media / Section / Event / Newsletter / Quick Input)
+      // Reusable Admin Editor Modal (Media / Section / Event / Quick Input)
       '<div id="admin-editor-modal" class="admin-modal-overlay hidden" role="dialog" aria-modal="true">' +
         '<div class="admin-modal-card wide" id="admin-editor-modal-card">' +
           '<button type="button" class="modal-close-btn" id="close-editor-modal" aria-label="Close editor">&times;</button>' +
@@ -161,7 +159,6 @@
     });
     document.getElementById('ab-go-home').addEventListener('click', function () { navigateAdmin('home'); });
     document.getElementById('ab-go-events').addEventListener('click', function () { navigateAdmin('events'); });
-    document.getElementById('ab-go-nl').addEventListener('click', function () { navigateAdmin('newsletter'); });
     document.getElementById('ad-close-btn').addEventListener('click', closeDrawer);
     document.getElementById('ab-logout').addEventListener('click', function () {
       window.CMSStore.logout();
@@ -200,7 +197,7 @@
     if (window.__SINGLE_FILE_SPA__ && window.AppRenderer.switchPage) {
       window.AppRenderer.switchPage(targetPage);
     } else {
-      window.location.href = targetPage === 'events' ? 'events.html' : (targetPage === 'newsletter' ? 'newsletter.html' : 'index.html');
+      window.location.href = targetPage === 'events' ? 'events.html' : 'index.html';
     }
   }
 
@@ -448,9 +445,6 @@
           var fm = /[?&]activity=([^&#]+)/.exec(href);
           if (window.__SINGLE_FILE_SPA__) window.AppRenderer.switchPage('events', null, enc.getAttribute('data-activity-filter') || (fm ? decodeURIComponent(fm[1]) : 'all'));
           else window.location.href = href;
-        } else if (href.indexOf('newsletter.html') === 0) {
-          if (window.__SINGLE_FILE_SPA__) window.AppRenderer.switchPage('newsletter');
-          else window.location.href = href;
         } else if (href.charAt(0) === '#' && href.length > 1) {
           var te = document.getElementById(href.slice(1));
           if (te) te.scrollIntoView({ behavior: 'smooth' });
@@ -608,7 +602,7 @@
       '<div class="form-grid-2">' +
         '<div class="form-group"><label class="form-label">Placeholder Scene</label>' +
           '<select class="form-control" id="mm-scene">' +
-            ['harbour', 'gathering', 'children', 'youth', 'study', 'newsletter'].map(function (sc) {
+            ['harbour', 'gathering', 'children', 'youth', 'study'].map(function (sc) {
               return '<option value="' + sc + '"' + (m.placeholderScene === sc ? ' selected' : '') + '>' + sc + '</option>';
             }).join('') +
           '</select>' +
@@ -933,143 +927,6 @@
   }
 
   // ==========================================================================
-  // NEWSLETTER ISSUE EDITOR MODAL
-  // ==========================================================================
-  function openIssueModal(issueId) {
-    var data = window.CMSStore.getData();
-    var existing = issueId ? (data.newsletter.issues || []).find(function (i) { return i.id === issueId; }) : null;
-    var newIssueId = 'issue-' + Date.now();
-    var newIssueMediaKey = 'media_' + newIssueId;
-    var issue = existing || {
-      id: newIssueId,
-      issueNumber: 'Issue ' + ((data.newsletter.issues || []).length + 1),
-      season: 'Spring 2026',
-      publishDate: new Date().toISOString().slice(0, 10),
-      status: 'draft',
-      featured: false,
-      mediaKey: newIssueMediaKey,
-      title: 'New Quarterly Edition',
-      summary: 'A short summary welcoming readers to this seasonal edition.',
-      quote: '“The earth is but one country, and mankind its citizens.” — Bahá’u’lláh',
-      articles: [{ heading: 'Opening Reflection', body: 'Write your local Wollongong story here.' }]
-    };
-    var articles = JSON.parse(JSON.stringify(issue.articles || []));
-    var mediaKeys = Object.keys(data.media || {});
-    if (mediaKeys.indexOf(issue.mediaKey) === -1) mediaKeys.unshift(issue.mediaKey);
-
-    openEditorModal(
-      '<span class="eyebrow">Newsletter Sub-Site CMS</span>' +
-      '<h2>' + (existing ? 'Edit Quarterly Issue' : 'Create Quarterly Issue') + '</h2>' +
-      '<div class="form-grid-2">' +
-        '<div class="form-group"><label class="form-label">Issue Number</label><input class="form-control" id="ni-num" value="' + esc(issue.issueNumber) + '"></div>' +
-        '<div class="form-group"><label class="form-label">Season</label><input class="form-control" id="ni-season" value="' + esc(issue.season) + '"></div>' +
-      '</div>' +
-      '<div class="form-group"><label class="form-label">Issue Title</label><input class="form-control" id="ni-title" value="' + esc(issue.title) + '"></div>' +
-      '<div class="form-grid-2">' +
-        '<div class="form-group"><label class="form-label">Publish Date</label><input class="form-control" type="date" id="ni-date" value="' + esc(issue.publishDate || '') + '"></div>' +
-        '<div class="form-group"><label class="form-label">Status</label>' +
-          '<select class="form-control" id="ni-status">' +
-            '<option value="draft"' + (issue.status === 'draft' ? ' selected' : '') + '>Draft Preview</option>' +
-            '<option value="published"' + (issue.status === 'published' ? ' selected' : '') + '>Published</option>' +
-          '</select>' +
-        '</div>' +
-      '</div>' +
-      '<div class="form-grid-2">' +
-        '<div class="form-group"><label class="form-label">Cover Media Slot</label>' +
-          '<select class="form-control" id="ni-media">' +
-            mediaKeys.map(function (k) {
-              return '<option value="' + esc(k) + '"' + (issue.mediaKey === k ? ' selected' : '') + '>' + esc(k) + '</option>';
-            }).join('') +
-          '</select>' +
-        '</div>' +
-        '<div class="form-group" style="display:flex;align-items:flex-end;">' +
-          '<label class="toggle-row" style="width:100%;"><span><strong>Set as Featured Issue</strong></span><input type="checkbox" id="ni-featured"' + (issue.featured ? ' checked' : '') + '></label>' +
-        '</div>' +
-      '</div>' +
-      '<div class="form-group"><label class="form-label">Summary</label><textarea class="form-control" id="ni-summary" rows="2">' + esc(issue.summary || '') + '</textarea></div>' +
-      '<div class="form-group"><label class="form-label">Featured Quotation</label><input class="form-control" id="ni-quote" value="' + esc(issue.quote || '') + '"></div>' +
-      '<div class="admin-panel-section">' +
-        '<h3>Articles inside this Issue</h3><div id="ni-articles-box"></div>' +
-        '<button type="button" class="btn btn-sm btn-secondary" id="ni-add-art">+ Add Article</button>' +
-      '</div>' +
-      '<div style="display:flex;gap:0.75rem;justify-content:flex-end;">' +
-        '<button type="button" class="btn btn-secondary" id="ni-cancel">Cancel</button>' +
-        '<button type="button" class="btn btn-primary" id="ni-save">Save Issue</button>' +
-      '</div>',
-      function (body) {
-        function renderArts() {
-          var box = body.querySelector('#ni-articles-box');
-          box.innerHTML = articles.map(function (a, i) {
-            return '<div style="padding:0.65rem;background:#fff;border:1px solid var(--color-border);border-radius:7px;margin-bottom:0.5rem;">' +
-              '<div style="display:flex;gap:0.4rem;margin-bottom:0.4rem;">' +
-                '<input class="form-control" data-ai="' + i + '" data-af="heading" value="' + esc(a.heading || '') + '" placeholder="Article heading">' +
-                '<button type="button" class="btn btn-sm btn-danger" data-adel="' + i + '">Remove</button>' +
-              '</div>' +
-              '<textarea class="form-control" rows="3" data-ai="' + i + '" data-af="body" placeholder="Article body">' + esc(a.body || '') + '</textarea>' +
-            '</div>';
-          }).join('');
-          box.querySelectorAll('[data-ai]').forEach(function (inp) {
-            inp.addEventListener('input', function () {
-              articles[parseInt(inp.getAttribute('data-ai'), 10)][inp.getAttribute('data-af')] = inp.value;
-            });
-          });
-          box.querySelectorAll('[data-adel]').forEach(function (b) {
-            b.addEventListener('click', function () {
-              articles.splice(parseInt(b.getAttribute('data-adel'), 10), 1);
-              renderArts();
-            });
-          });
-        }
-        renderArts();
-        body.querySelector('#ni-add-art').addEventListener('click', function () {
-          articles.push({ heading: 'New Story', body: 'Write details here.' });
-          renderArts();
-        });
-        body.querySelector('#ni-cancel').addEventListener('click', closeEditorModal);
-        body.querySelector('#ni-save').addEventListener('click', function () {
-          var d = window.CMSStore.getData();
-          var chosenMediaKey = body.querySelector('#ni-media').value;
-          if (!d.media) d.media = {};
-          if (!d.media[chosenMediaKey]) {
-            d.media[chosenMediaKey] = {
-              type: 'placeholder', src: '', placeholderScene: 'newsletter',
-              placeholderTitle: body.querySelector('#ni-title').value.trim() || 'Quarterly Cover',
-              placeholderSubtitle: body.querySelector('#ni-season').value.trim() || 'Seasonal Edition',
-              caption: 'Placeholder cover image for this newsletter edition.', alt: 'Newsletter cover placeholder',
-              consentVerified: false, consentNote: ''
-            };
-          }
-          var featured = body.querySelector('#ni-featured').checked;
-          if (featured) {
-            (d.newsletter.issues || []).forEach(function (x) { x.featured = false; });
-          }
-          var next = {
-            id: issue.id,
-            issueNumber: body.querySelector('#ni-num').value.trim(),
-            season: body.querySelector('#ni-season').value.trim(),
-            publishDate: body.querySelector('#ni-date').value,
-            status: body.querySelector('#ni-status').value,
-            featured: featured,
-            mediaKey: body.querySelector('#ni-media').value,
-            title: body.querySelector('#ni-title').value.trim(),
-            summary: body.querySelector('#ni-summary').value.trim(),
-            quote: body.querySelector('#ni-quote').value.trim(),
-            articles: articles
-          };
-          var idx = d.newsletter.issues.findIndex(function (x) { return x.id === issue.id; });
-          if (idx >= 0) d.newsletter.issues[idx] = next;
-          else d.newsletter.issues.unshift(next);
-          window.CMSStore.saveData(d);
-          closeEditorModal();
-          window.AppRenderer.renderAll(true);
-          if (drawerOpen) renderDrawerTab('newsletter');
-          toast('Newsletter issue saved.', 'success');
-        });
-      }
-    );
-  }
-
-  // ==========================================================================
   // DRAWER TABS
   // ==========================================================================
   function renderDrawerTab(tab) {
@@ -1295,49 +1152,6 @@
       });
     }
 
-    if (tab === 'newsletter') {
-      var issues = (data.newsletter && data.newsletter.issues) || [];
-      var nlRows = issues.map(function (iss) {
-        return '<div class="admin-list-row">' +
-          '<div class="admin-list-row-info"><strong>' + esc(iss.title) + '</strong><small>' + esc(iss.season) + ' | ' + esc(iss.status) + (iss.featured ? ' | Featured' : '') + '</small></div>' +
-          '<div class="admin-row-actions">' +
-            '<button type="button" class="btn btn-sm btn-secondary" data-nledit="' + esc(iss.id) + '">Edit</button>' +
-            '<button type="button" class="btn btn-sm btn-danger" data-nldel="' + esc(iss.id) + '">Remove</button>' +
-          '</div>' +
-        '</div>';
-      }).join('');
-
-      body.innerHTML =
-        '<div class="admin-panel-section">' +
-          '<h3>Quarterly Newsletter Issues</h3>' +
-          '<p style="font-size:0.83rem;color:var(--color-text-muted);">Manage editions displayed on the Newsletter sub-site.</p>' +
-          nlRows +
-          '<button type="button" class="btn btn-primary btn-sm btn-block" id="nl-add-btn" style="margin-top:0.5rem;">+ New Quarterly Issue</button>' +
-          '<button type="button" class="btn btn-secondary btn-sm btn-block" id="nl-open-subsite-btn" style="margin-top:0.45rem;">Open Newsletter Sub-Site</button>' +
-        '</div>';
-
-      body.querySelector('#nl-open-subsite-btn').addEventListener('click', function () {
-        navigateAdmin('newsletter');
-        closeDrawer();
-      });
-      body.querySelector('#nl-add-btn').addEventListener('click', function () { openIssueModal(null); });
-      body.querySelectorAll('[data-nledit]').forEach(function (b) {
-        b.addEventListener('click', function () { openIssueModal(b.getAttribute('data-nledit')); });
-      });
-      body.querySelectorAll('[data-nldel]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          var issueId = b.getAttribute('data-nldel');
-          openConfirmModal('Delete this newsletter issue?', function () {
-            var d = window.CMSStore.getData();
-            d.newsletter.issues = d.newsletter.issues.filter(function (x) { return x.id !== issueId; });
-            window.CMSStore.saveData(d);
-            window.AppRenderer.renderAll(true);
-            renderDrawerTab('newsletter');
-          });
-        });
-      });
-    }
-
     if (tab === 'design') {
       var th = data.theme;
       var br = data.brand;
@@ -1444,7 +1258,6 @@
             '<select class="form-control" id="in-filter" style="flex:1;min-width:120px;">' +
               '<option value="all"' + (inboxFilter === 'all' ? ' selected' : '') + '>All</option>' +
               '<option value="signup"' + (inboxFilter === 'signup' ? ' selected' : '') + '>Sign-ups</option>' +
-              '<option value="newsletter"' + (inboxFilter === 'newsletter' ? ' selected' : '') + '>Newsletter</option>' +
               '<option value="contact"' + (inboxFilter === 'contact' ? ' selected' : '') + '>Contact</option>' +
             '</select>' +
             '<button type="button" class="btn btn-sm btn-primary" id="in-csv">Export CSV</button>' +
@@ -1480,7 +1293,7 @@
         '</div>' +
         '<div class="admin-panel-section">' +
           '<h3>Reset Mock-up</h3>' +
-          '<p style="font-size:0.84rem;color:var(--color-text-muted);">Restore all text, placeholders, events, themes, custom sections, and newsletter issues to factory defaults.</p>' +
+          '<p style="font-size:0.84rem;color:var(--color-text-muted);">Restore all text, stock photos, events, themes, and custom sections to factory defaults.</p>' +
           '<button type="button" class="btn btn-danger btn-block" id="bk-reset">Reset to Default Mock-up</button>' +
         '</div>';
 
@@ -1494,9 +1307,9 @@
         if (adminRoot) adminRoot.remove();
         var toastWrap = clone.querySelector('#toast-container');
         if (toastWrap) toastWrap.innerHTML = '';
-        var readerModal = clone.querySelector('#newsletter-reader-modal');
-        if (readerModal) readerModal.classList.add('hidden');
-        clone.querySelectorAll('.section-admin-bar,.media-edit-btn,#canvas-add-section-btn,.activity-event-admin-row,.social-edit-url-btn,.js-add-event,.js-edit-event,.js-delete-event,.js-edit-issue,#nl-quick-new-issue-btn').forEach(function (el) { el.remove(); });
+        var detailModal = clone.querySelector('#public-detail-modal');
+        if (detailModal) detailModal.classList.add('hidden');
+        clone.querySelectorAll('.section-admin-bar,.media-edit-btn,#canvas-add-section-btn,.activity-event-admin-row,.social-edit-url-btn,.js-add-event,.js-edit-event,.js-delete-event').forEach(function (el) { el.remove(); });
         var clonedBody = clone.querySelector('body');
         clonedBody.classList.remove('admin-logged-in', 'live-edit-active', 'admin-modal-open', 'modal-open');
         clonedBody.setAttribute('data-page', 'home');
@@ -1534,9 +1347,9 @@
         if (adminRoot) adminRoot.remove();
         var toastWrap = clone.querySelector('#toast-container');
         if (toastWrap) toastWrap.innerHTML = '';
-        var readerModal = clone.querySelector('#newsletter-reader-modal');
-        if (readerModal) readerModal.classList.add('hidden');
-        clone.querySelectorAll('.section-admin-bar,.media-edit-btn,#canvas-add-section-btn,.activity-event-admin-row,.social-edit-url-btn,.js-add-event,.js-edit-event,.js-delete-event,.js-edit-issue,#nl-quick-new-issue-btn').forEach(function (el) { el.remove(); });
+        var detailModal = clone.querySelector('#public-detail-modal');
+        if (detailModal) detailModal.classList.add('hidden');
+        clone.querySelectorAll('.section-admin-bar,.media-edit-btn,#canvas-add-section-btn,.activity-event-admin-row,.social-edit-url-btn,.js-add-event,.js-edit-event,.js-delete-event').forEach(function (el) { el.remove(); });
         clone.querySelector('body').classList.remove('admin-logged-in', 'live-edit-active');
         clone.querySelectorAll('[contenteditable]').forEach(function (el) { el.removeAttribute('contenteditable'); });
         downloadFile('wollongong-bahai-snapshot-' + (document.body.dataset.page || 'page') + '.html', '<!DOCTYPE html>\n' + clone.outerHTML, 'text/html;charset=utf-8');
@@ -1610,8 +1423,6 @@
         else openLoginModal();
       };
     }
-    var archBtn = document.getElementById('archive-admin-login-btn');
-    if (archBtn) archBtn.onclick = openLoginModal;
 
     if (session) {
       applyEditableAttributes();
@@ -1692,13 +1503,6 @@
 
       var addSecCanvas = document.getElementById('canvas-add-section-btn');
       if (addSecCanvas) addSecCanvas.addEventListener('click', function () { openSectionModal(null); });
-
-      var quickNewIssue = document.getElementById('nl-quick-new-issue-btn');
-      if (quickNewIssue) quickNewIssue.addEventListener('click', function () { openIssueModal(null); });
-
-      document.querySelectorAll('.js-edit-issue').forEach(function (btn) {
-        btn.addEventListener('click', function () { openIssueModal(btn.getAttribute('data-issue-id')); });
-      });
     }
   }
 
@@ -1737,7 +1541,6 @@
     openEmblemModal: openEmblemModal,
     openSocialUrlModal: openSocialUrlModal,
     openSectionModal: openSectionModal,
-    openIssueModal: openIssueModal,
     openEventModal: openEventModal,
     onAfterRender: onAfterRender
   };

@@ -1,8 +1,8 @@
 /* ==========================================================================
    BAHÁ'Í COMMUNITY OF WOLLONGONG — CMS DEFAULT DATA & STORAGE ENGINE
-   Persists edits, media, events, custom sections, newsletter issues, theme
-   settings, and form submissions in browser localStorage (with in-memory
-   fallback when storage is unavailable).
+   Persists edits, media, events, custom sections, theme settings, and form
+   submissions in browser localStorage (with in-memory fallback when storage
+   is unavailable).
    ========================================================================== */
 
 (function (window) {
@@ -28,7 +28,7 @@
       colConnectTitle: 'Connect',
       colNationalTitle: 'National Enquiries',
       nationalOfficeLabel: 'Australian Bahá’í Community',
-      nationalNote: 'Site mock-up aligned with national branding. Local photos require subject consent.',
+      nationalNote: 'Site mock-up aligned with national branding. Stock photos are used until consented local photos are supplied.',
       copyrightText: 'Static Mock-up'
     },
     theme: {
@@ -56,9 +56,7 @@
     adminSettings: {
       showReviewerHint: true,
       users: [
-        { username: 'admin', password: 'wollongong', displayName: 'Site Admin' },
-        { username: 'fazel', password: 'wollongong', displayName: 'Fazel (Admin)' },
-        { username: 'meiling', password: 'wollongong', displayName: 'Mei Ling (Admin)' }
+        { username: 'fazel', password: 'wollongong', displayName: 'Fazel (Admin)' }
       ]
     },
     navigation: [
@@ -66,8 +64,7 @@
       { id: 'nav-about', label: 'About', href: 'index.html#about', visible: true, style: 'link', badge: '' },
       { id: 'nav-involved', label: 'Get Involved', href: 'index.html#get-involved', visible: true, style: 'link', badge: '' },
       { id: 'nav-contact', label: 'Contact', href: 'index.html#contact', visible: true, style: 'link', badge: '' },
-      { id: 'nav-events', label: 'Events', href: 'events.html', visible: true, style: 'subsite', badge: '' },
-      { id: 'nav-newsletter', label: 'Newsletter', href: 'newsletter.html', visible: true, style: 'newsletter', badge: '' }
+      { id: 'nav-events', label: 'Events', href: 'events.html', visible: true, style: 'subsite', badge: '' }
     ],
     socials: {
       facebook: {
@@ -91,109 +88,82 @@
       nationalSite: {
         label: 'Australian Bahá’í Community',
         handle: 'bahai.org.au',
-        url: 'https://www.bahai.org.au',
+        url: 'https://bahai.org.au',
         description: 'National news, writings & Bahá’í House of Worship'
+      },
+      globalSite: {
+        label: 'Worldwide Bahá’í Community',
+        handle: 'bahai.org',
+        url: 'https://www.bahai.org',
+        description: 'Official international website of the Bahá’í Faith'
       }
     },
     media: {
       hero: {
-        type: 'placeholder',
-        src: '',
+        type: 'image',
+        src: 'images/hero-wollongong.jpg',
         placeholderScene: 'harbour',
         placeholderTitle: 'Wollongong Harbour & Escarpment',
         placeholderSubtitle: 'Replace with a local community photo taken with subject consent',
-        caption: 'Placeholder: Local Wollongong photography to be added following subject consent.',
-        alt: 'Placeholder for Wollongong Harbour and Illawarra escarpment local photograph',
-        consentVerified: false,
-        consentNote: 'Subject consent required prior to publishing local photography.'
+        caption: 'Stock photo: Wollongong coastline and Flagstaff Hill lighthouse at golden hour.',
+        alt: 'Golden-hour view of Wollongong coastline, Flagstaff Hill lighthouse, and the Illawarra escarpment',
+        consentVerified: true,
+        consentNote: 'Stock editorial image; replace with consented local community photo when ready.'
       },
       aboutSplit: {
-        type: 'placeholder',
-        src: '',
+        type: 'image',
+        src: 'images/about-community.jpg',
         placeholderScene: 'gathering',
         placeholderTitle: 'Illawarra Community Gathering',
         placeholderSubtitle: 'Local friends & families sharing hospitality',
-        caption: 'Placeholder: Warm Wollongong hospitality & devotional space.',
-        alt: 'Placeholder for local Wollongong community gathering',
-        consentVerified: false,
-        consentNote: 'Obtain written or verbal consent from identifiable participants.'
+        caption: 'Stock photo: Warm hospitality table set with tea and native eucalyptus.',
+        alt: 'Sunlit Australian living room table set with a ceramic teapot, teacups, and native eucalyptus',
+        consentVerified: true,
+        consentNote: 'Stock editorial image; replace with consented local photo when ready.'
       },
       actDevotional: {
-        type: 'placeholder',
-        src: '',
+        type: 'image',
+        src: 'images/act-devotional.jpg',
         placeholderScene: 'gathering',
         placeholderTitle: 'Devotional Gathering',
         placeholderSubtitle: 'Local home or community hall in Greater Wollongong',
-        caption: 'Placeholder: Peaceful prayer & music gathering photo.',
-        alt: 'Placeholder for devotional gathering in Wollongong',
-        consentVerified: false,
-        consentNote: 'Subject consent required.'
+        caption: 'Stock photo: Calm morning table with an open book, tea, flowers, and guitar.',
+        alt: 'Morning sunlight across a wooden table with an open book, teacup, native flowers, and acoustic guitar',
+        consentVerified: true,
+        consentNote: 'Stock editorial image.'
       },
       actChildren: {
-        type: 'placeholder',
-        src: '',
+        type: 'image',
+        src: 'images/act-children.jpg',
         placeholderScene: 'children',
         placeholderTitle: 'Children’s Virtues Class',
         placeholderSubtitle: 'Illawarra families learning kindness & unity',
-        caption: 'Placeholder: Creative craft or nature activity (parent/guardian consent essential).',
-        alt: 'Placeholder for children’s class photo',
-        consentVerified: false,
-        consentNote: 'Written parent/guardian consent required in line with Child Safe policies.'
+        caption: 'Stock photo: Outdoor garden craft table with watercolours and paper flowers.',
+        alt: 'Overhead view of a sunlit children’s arts and crafts table outdoors with watercolours and paper flowers',
+        consentVerified: true,
+        consentNote: 'Stock editorial image with no identifiable faces.'
       },
       actYouth: {
-        type: 'placeholder',
-        src: '',
+        type: 'image',
+        src: 'images/act-youth.jpg',
         placeholderScene: 'youth',
         placeholderTitle: 'Junior Youth Empowerment',
         placeholderSubtitle: 'Service projects across the Illawarra',
-        caption: 'Placeholder: Local youth serving their neighbourhood.',
-        alt: 'Placeholder for junior youth group photo',
-        consentVerified: false,
-        consentNote: 'Parent/guardian consent required.'
+        caption: 'Stock photo: Young people planting native Australian saplings in a coastal park.',
+        alt: 'Young teenagers seen from behind planting native saplings together in a sunny coastal community park',
+        consentVerified: true,
+        consentNote: 'Stock editorial image with no identifiable faces.'
       },
       actStudy: {
-        type: 'placeholder',
-        src: '',
+        type: 'image',
+        src: 'images/act-study.jpg',
         placeholderScene: 'study',
         placeholderTitle: 'Neighbourhood Study Circle',
         placeholderSubtitle: 'Friendly conversation around shared principles',
-        caption: 'Placeholder: Small-group reflection & study circle.',
-        alt: 'Placeholder for study circle photo',
-        consentVerified: false,
-        consentNote: 'Subject consent required.'
-      },
-      nlAutumn: {
-        type: 'placeholder',
-        src: '',
-        placeholderScene: 'newsletter',
-        placeholderTitle: 'Autumn 2026 Issue Cover',
-        placeholderSubtitle: 'Illawarra Escarpment • Issue 01',
-        caption: 'Placeholder: Seasonal Wollongong cover image for Autumn 2026.',
-        alt: 'Placeholder for Autumn 2026 newsletter cover',
-        consentVerified: false,
-        consentNote: 'Use consented local photo or landscape.'
-      },
-      nlWinter: {
-        type: 'placeholder',
-        src: '',
-        placeholderScene: 'harbour',
-        placeholderTitle: 'Winter 2026 Issue Cover',
-        placeholderSubtitle: 'North Beach & Lighthouse • Draft Preview',
-        caption: 'Placeholder: Seasonal Wollongong cover image for Winter 2026.',
-        alt: 'Placeholder for Winter 2026 newsletter cover',
-        consentVerified: false,
-        consentNote: 'Use consented local photo or landscape.'
-      },
-      nlSummer: {
-        type: 'placeholder',
-        src: '',
-        placeholderScene: 'gathering',
-        placeholderTitle: 'Year-in-Review Special Cover',
-        placeholderSubtitle: 'Summer 2025–26 Archive Sample',
-        caption: 'Placeholder: Community gathering archive photo.',
-        alt: 'Placeholder for Summer newsletter cover',
-        consentVerified: false,
-        consentNote: 'Use consented local photo or landscape.'
+        caption: 'Stock photo: Small study circle table with open notebooks and cups of tea.',
+        alt: 'Timber dining table with open notebooks, pens, and ceramic teacups in dappled sunlight',
+        consentVerified: true,
+        consentNote: 'Stock editorial image.'
       }
     },
     homeSectionsOrder: ['hero', 'about', 'activities', 'quote', 'getInvolved', 'contact'],
@@ -234,10 +204,12 @@
       subtitle: 'Guided by the oneness of humanity, the Bahá’í Community of Wollongong welcomes people of all backgrounds to join open conversations, prayerful gatherings, and acts of local service.',
       splitTitle: 'Aligned with the Australian Bahá’í Community',
       splitBody: 'From the coastal suburbs of Thirroul and Corrimal to central Wollongong, Figtree, and Dapto, local Bahá’ís gather in homes and neighbourhood spaces to nurture meaningful friendships. As part of the national Australian Bahá’í Community, our efforts reflect the same spirit of dignity, inclusivity, and community building found across the country.',
-      splitCtaText: 'Visit National Website (bahai.org.au)',
-      splitCtaHref: 'https://www.bahai.org.au',
+      splitCtaText: 'Australian Bahá’í Community (bahai.org.au)',
+      splitCtaHref: 'https://bahai.org.au',
+      globalCtaText: 'Worldwide Bahá’í Community (bahai.org)',
+      globalCtaHref: 'https://www.bahai.org',
       alignmentText: 'Consistent with the national Australian Bahá’í visual identity, this pared-down site keeps essential local information easy to find without overwhelming small volunteer teams.',
-      alignmentCtaText: 'Preview Quarterly Newsletter',
+      alignmentCtaText: 'Explore Local Events',
       principles: [
         {
           id: 'p-1',
@@ -356,7 +328,7 @@
     getInvolved: {
       eyebrow: 'Get Involved',
       title: 'Stay connected with local updates',
-      subtitle: 'Sign up for WhatsApp community updates and/or our proposed quarterly e-newsletter, or follow our social media placeholder links below.',
+      subtitle: 'Sign up for WhatsApp community updates and/or email updates, or follow our social media placeholder links below.',
       channelsTitle: 'Connect & Follow',
       channelsBody: 'Social channels and WhatsApp updates are our most practical way to share timely invitations with Wollongong neighbours. The Facebook and Instagram links below are placeholders ready for the committee to update.',
       formTitle: 'Sign Up for Updates',
@@ -364,8 +336,8 @@
       channelsPrompt: 'I would like to receive:',
       optWhatsappTitle: 'WhatsApp Updates',
       optWhatsappSub: 'Local invitations & reminders',
-      optNewsletterTitle: 'Quarterly E-Newsletter',
-      optNewsletterSub: 'Seasonal digest (when launched)',
+      optEmailTitle: 'Email Updates',
+      optEmailSub: 'Occasional local invitations & news',
       labelName: 'Full Name *',
       labelSuburb: 'Suburb (Optional)',
       labelEmail: 'Email Address *',
@@ -400,93 +372,7 @@
       labelFormMessage: 'Message *',
       formSubmitText: 'Send Enquiry'
     },
-    customSections: [],
-    newsletter: {
-      eyebrow: 'Sub-Site • Quarterly E-Newsletter',
-      title: 'Wollongong Bahá’í Quarterly',
-      subtitle: 'A serene seasonal digest replacing frequent blog posts—bringing together local reflections, community milestones, and upcoming gatherings four times a year.',
-      cadenceNote: '<strong>Planning Note (Mock-up):</strong> Per committee decisions, newsletter launch is deferred until volunteer resources are ready. Facebook & Instagram remain primary; this sub-site previews how a quarterly issue archive can work when approved.',
-      featuredEyebrow: 'Featured Edition',
-      featuredHeading: 'Latest Quarterly Preview',
-      archiveHeading: 'Quarterly Archive',
-      archiveSubtitle: 'Browse sample seasonal editions. Admins can publish, draft, or create issues anytime.',
-      subscribeEyebrow: 'Stay Updated',
-      subscribeTitle: 'Receive Future Quarterly Editions',
-      subscribeBody: 'Leave your email or WhatsApp number to be notified when the Wollongong quarterly e-newsletter is launched.',
-      subscribeButtonText: 'Subscribe',
-      issues: [
-        {
-          id: 'issue-2026-q1',
-          issueNumber: 'Issue 01',
-          season: 'Autumn 2026',
-          publishDate: '2026-04-01',
-          status: 'published',
-          featured: true,
-          mediaKey: 'nlAutumn',
-          title: 'Autumn Reflections: Neighbourliness & Quiet Service',
-          summary: 'Celebrating seasonal transitions across the Illawarra, welcoming new friends to devotional gatherings, and sharing highlights from our family virtues conversations.',
-          quote: '“Let deeds, not words, be your adorning.” — Bahá’u’lláh',
-          articles: [
-            {
-              heading: 'Welcome to Our Quarterly Format',
-              body: 'Moving away from irregular blog updates allows our volunteer team to focus on real relationships and share one thoughtful, uplifting reflection each season. Inside each edition you will find local stories, a short quotation for reflection, and clear ways to connect.'
-            },
-            {
-              heading: 'Reflections from Recent Devotionals',
-              body: 'Across Greater Wollongong, neighbours have continued opening their living rooms for an hour of quiet prayer, music, and tea. Attendees shared how valuable it feels to pause amidst busy weeks and reflect on themes of hope, gratitude, and unity.'
-            },
-            {
-              heading: 'Looking Ahead to Winter',
-              body: 'If you would like to host a devotional gathering, learn more about children’s virtues classes, or simply meet for a coffee and conversation, please reach out through the Contact page or our upcoming WhatsApp updates group.'
-            }
-          ]
-        },
-        {
-          id: 'issue-2026-q2',
-          issueNumber: 'Issue 02',
-          season: 'Winter 2026',
-          publishDate: '2026-07-01',
-          status: 'draft',
-          featured: false,
-          mediaKey: 'nlWinter',
-          title: 'Warmth in Community: Stories of Friendship & Study',
-          summary: 'Draft preview showing how committee editors can prepare an upcoming quarterly edition before publishing it to the public archive.',
-          quote: '“So powerful is the light of unity that it can illuminate the whole earth.” — Bahá’u’lláh',
-          articles: [
-            {
-              heading: 'Draft Article: Mid-Year Study Circles',
-              body: 'Use the Admin Studio Newsletter CMS to replace this draft copy with consented local stories, dates, and reflections before toggling this issue from Draft to Published.'
-            },
-            {
-              heading: 'Volunteer Note on Photography',
-              body: 'Before publishing any seasonal edition containing photographs of local Wollongong residents or children, please confirm subject and guardian consent inside the Media editor.'
-            }
-          ]
-        },
-        {
-          id: 'issue-2025-q4',
-          issueNumber: 'Sample Archive',
-          season: 'Summer 2025–26',
-          publishDate: '2026-01-15',
-          status: 'published',
-          featured: false,
-          mediaKey: 'nlSummer',
-          title: 'Year in Review: Gratitude Across the Illawarra',
-          summary: 'A sample past edition illustrating how visitors can browse previous quarterly updates inside a clean, searchable archive.',
-          quote: '“Blessed is he who preferreth his brother before himself.” — Bahá’u’lláh',
-          articles: [
-            {
-              heading: 'Highlights of Community Life',
-              body: 'Over the past year, small groups of friends across Wollongong gathered to celebrate Holy Days, explore themes of spiritual education, and strengthen bonds of cooperation with neighbours of diverse backgrounds.'
-            },
-            {
-              heading: 'Connecting with the National Community',
-              body: 'Visitors interested in broader Australian initiatives, public discourse, and visiting the Bahá’í House of Worship in Ingleside, Sydney are warmly invited to explore bahai.org.au.'
-            }
-          ]
-        }
-      ]
-    }
+    customSections: []
   };
 
   function deepClone(obj) {
@@ -553,7 +439,6 @@
     if (parsed.activities && Array.isArray(parsed.activities.items)) merged.activities.items = parsed.activities.items;
     if (parsed.events && Array.isArray(parsed.events.items)) merged.events.items = parsed.events.items;
     if (parsed.hero && Array.isArray(parsed.hero.quotes)) merged.hero.quotes = parsed.hero.quotes;
-    if (parsed.newsletter && Array.isArray(parsed.newsletter.issues)) merged.newsletter.issues = parsed.newsletter.issues;
     if (parsed.adminSettings && Array.isArray(parsed.adminSettings.users)) merged.adminSettings.users = parsed.adminSettings.users;
     return merged;
   }
@@ -567,10 +452,67 @@
       data.notice.enabled = false;
     }
     if (Array.isArray(data.navigation)) {
+      data.navigation = data.navigation.filter(function (item) {
+        if (!item) return false;
+        if (item.id === 'nav-newsletter') return false;
+        if (String(item.href || '').toLowerCase().indexOf('newsletter') !== -1) return false;
+        return true;
+      });
       data.navigation.forEach(function (item) {
-        if (item) item.badge = '';
+        item.badge = '';
       });
     }
+    if (data.newsletter !== undefined) {
+      delete data.newsletter;
+    }
+    if (data.media) {
+      ['hero', 'aboutSplit', 'actDevotional', 'actChildren', 'actYouth', 'actStudy'].forEach(function (key) {
+        var cur = data.media[key];
+        if (!cur || (cur.type === 'placeholder' && !cur.src)) {
+          data.media[key] = deepClone(DEFAULT_DATA.media[key]);
+        }
+      });
+      ['nlAutumn', 'nlWinter', 'nlSummer'].forEach(function (oldKey) {
+        if (data.media[oldKey] && data.media[oldKey].type === 'placeholder' && !data.media[oldKey].src) {
+          delete data.media[oldKey];
+        }
+      });
+    }
+    if (!data.socials) data.socials = deepClone(DEFAULT_DATA.socials);
+    if (!data.socials.nationalSite) {
+      data.socials.nationalSite = deepClone(DEFAULT_DATA.socials.nationalSite);
+    } else if (!data.socials.nationalSite.url || /bahai\.org\.au/i.test(data.socials.nationalSite.url)) {
+      data.socials.nationalSite.url = 'https://bahai.org.au';
+    }
+    if (!data.socials.globalSite) {
+      data.socials.globalSite = deepClone(DEFAULT_DATA.socials.globalSite);
+    } else if (!data.socials.globalSite.url) {
+      data.socials.globalSite.url = 'https://www.bahai.org';
+    }
+    if (data.about) {
+      if (!data.about.splitCtaHref || /bahai\.org\.au/i.test(data.about.splitCtaHref)) {
+        data.about.splitCtaHref = 'https://bahai.org.au';
+      }
+      if (!data.about.globalCtaText) data.about.globalCtaText = DEFAULT_DATA.about.globalCtaText;
+      if (!data.about.globalCtaHref) data.about.globalCtaHref = 'https://www.bahai.org';
+      if (!data.about.alignmentCtaText || /newsletter/i.test(data.about.alignmentCtaText)) {
+        data.about.alignmentCtaText = 'Explore Local Events';
+      }
+    }
+    if (data.getInvolved) {
+      if (!data.getInvolved.subtitle || /newsletter/i.test(data.getInvolved.subtitle)) {
+        data.getInvolved.subtitle = DEFAULT_DATA.getInvolved.subtitle;
+      }
+      if (!data.getInvolved.optEmailTitle) data.getInvolved.optEmailTitle = DEFAULT_DATA.getInvolved.optEmailTitle;
+      if (!data.getInvolved.optEmailSub) data.getInvolved.optEmailSub = DEFAULT_DATA.getInvolved.optEmailSub;
+      if (data.getInvolved.optNewsletterTitle !== undefined) delete data.getInvolved.optNewsletterTitle;
+      if (data.getInvolved.optNewsletterSub !== undefined) delete data.getInvolved.optNewsletterSub;
+    }
+    if (!data.adminSettings) data.adminSettings = deepClone(DEFAULT_DATA.adminSettings);
+    var existingFazel = Array.isArray(data.adminSettings.users)
+      ? data.adminSettings.users.find(function (u) { return u && String(u.username || '').toLowerCase() === 'fazel'; })
+      : null;
+    data.adminSettings.users = [existingFazel || deepClone(DEFAULT_DATA.adminSettings.users[0])];
     return data;
   }
 
@@ -651,15 +593,26 @@
 
     // Auth Session
     getSession: function () {
-      if (memorySession) return memorySession;
-      try {
-        var raw = window.localStorage.getItem(SESSION_KEY) || window.sessionStorage.getItem(SESSION_KEY);
-        if (!raw) return null;
-        memorySession = JSON.parse(raw);
-        return memorySession;
-      } catch (e) {
-        return memorySession;
+      var session = memorySession;
+      if (!session) {
+        try {
+          var raw = window.localStorage.getItem(SESSION_KEY) || window.sessionStorage.getItem(SESSION_KEY);
+          if (!raw) return null;
+          session = JSON.parse(raw);
+        } catch (e) {
+          return memorySession;
+        }
       }
+      if (!session || String(session.username || '').toLowerCase() !== 'fazel') {
+        memorySession = null;
+        try {
+          window.localStorage.removeItem(SESSION_KEY);
+          window.sessionStorage.removeItem(SESSION_KEY);
+        } catch (e) {}
+        return null;
+      }
+      memorySession = session;
+      return memorySession;
     },
 
     login: function (username, password) {
